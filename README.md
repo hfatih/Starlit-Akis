@@ -1,0 +1,116 @@
+<div align="center">
+  <img src="Akis.png" width="86" height="86" alt="Starlit Akış">
+  <h1>Starlit Akış</h1>
+  <p><strong>Windows için Türkçe video oynatıcı</strong><br>Uzun bir kayıtta kaldığın yere dön, bir anı işaretle veya kare kare ilerle.</p>
+  <p>
+    <a href="https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Setup-x64.msi"><img alt="Windows x64 için kur" src="https://img.shields.io/badge/Windows_x64-Kurulum_%E2%86%93-ffb1bf?style=for-the-badge&amp;labelColor=252b32"></a>
+    <a href="https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Portable-x64.zip"><img alt="Taşınabilir ZIP indir" src="https://img.shields.io/badge/Ta%C5%9F%C4%B1nabilir_ZIP-%E2%86%93-ccdfeb?style=for-the-badge&amp;labelColor=252b32"></a>
+  </p>
+  <p>
+    <a href="https://github.com/hfatih/Starlit-Akis/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/hfatih/Starlit-Akis?label=s%C3%BCr%C3%BCm&amp;style=flat-square&amp;color=bd506e"></a>
+    <a href="https://github.com/hfatih/Starlit-Akis/releases"><img alt="GitHub Releases dosya indirmeleri" src="https://img.shields.io/github/downloads/hfatih/Starlit-Akis/total?label=indirme&amp;style=flat-square&amp;color=397867"></a>
+    <a href="https://github.com/hfatih/Starlit-Akis/stargazers"><img alt="GitHub yıldızları" src="https://img.shields.io/github/stars/hfatih/Starlit-Akis?label=y%C4%B1ld%C4%B1z&amp;style=flat-square&amp;color=996531"></a>
+    <a href="LICENSE"><img alt="GPL v3" src="https://img.shields.io/badge/lisans-GPLv3-42556a?style=flat-square"></a>
+  </p>
+  <p><a href="README.en.md">English</a> · <a href="https://github.com/hfatih/Starlit-Akis/releases">Sürüm notları</a> · <a href="Akis/Kullanim.txt">Kullanım kılavuzu</a> · <a href="https://github.com/hfatih/Starlit-Akis/issues/new">Hata bildir</a></p>
+  <img src="docs/home.png" width="920" alt="Akış ana ekranı, Video aç düğmesi ve son izlenen dosya">
+</div>
+
+## İlk açılış
+
+**Windows 10 veya 11, x64.** [MSI paketini](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Setup-x64.msi) çalıştır. Kurulum yalnızca kendi kullanıcı hesabına yapılır. Masaüstünde ve Başlat menüsünde **Starlit Akış** kısayolu oluşur. Kurulumu tamamladıktan sonra internet gerekmez.
+
+**Taşınabilir kullanım** için [ZIP arşivinin](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Portable-x64.zip) tamamını yazılabilir bir klasöre çıkar ve `Akis.exe` dosyasını çalıştır. Oynatıcıyı başka bir yere taşırken klasörü bir arada tut.
+
+> Dosyalar kod imzası taşımıyor. Windows yayıncıyı doğrulayamayabilir. İndirdiğin paketin bütünlüğünü [SHA256SUMS.txt](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt) ile kontrol edebilirsin.
+
+```powershell
+Get-FileHash .\Starlit-Akis-Setup-x64.msi -Algorithm SHA256
+```
+
+### Uzun bir kaydı izlerken
+
+1. Dosyayı pencereye bırak veya **Video aç** ile seç. Tam ekrandan çıkmak için <kbd>F</kbd> kullan. Videoyu tutup başka bir monitöre sürükleyebilirsin.
+2. Zaman çizgisinden yaklaşık konumu bul. Tam zamanı biliyorsan <kbd>Ctrl</kbd> + <kbd>G</kbd> ile örneğin `1:25:03` yaz. Yanlış yere atlarsan <kbd>Ctrl</kbd> + <kbd>Z</kbd> ile geri dön.
+3. Tekrar bakacağın anı <kbd>Ctrl</kbd> + <kbd>B</kbd> ile işaretle. Yıldızdan yer imlerine dön, kalemle adlarını düzenle.
+4. Sağ alttaki ses çubuğunu sürükle. Hoparlöre bir kez tıklayarak sesi kapatıp açabilirsin. **1×** düğmesi hız panelini açar. Normal hıza dönmek için <kbd>Backspace</kbd> yeterli.
+
+| Oynatma hızı | Ses ve ekolayzır |
+| :---: | :---: |
+| [![Hız paneli ve zaman çizgisi](docs/playback.png)](docs/playback.png) | [![10 bantlı ekolayzır](docs/equalizer.png)](docs/equalizer.png) |
+| 0,25× ile 4× arasında seç. İnce ayar 0,05×. | Düz, Konuşma, Bas, Parlak ve Gece profilleri veya özel ayar. |
+
+Görüntülerdeki 240 FPS, test klibinin kaynak kare hızıdır. Ekranda görebileceğin kare sayısını monitör yenileme hızı, donanım, codec ve oynatma hızı da belirler. <kbd>F2</kbd> ile kaynağı, ekran hızını, kullanılan çözücüyü ve kare kaybını kontrol et.
+
+## Görüntü ve performans
+
+| Tuş | Profil | Ne zaman kullanılır? |
+| --- | --- | --- |
+| **F3** | Otomatik | Açılış ayarı. Kaynak kare hızını, oynatma hızını, çözünürlüğü ve kare kaybını izler. |
+| **F4** | Akıcı | GPU yükünü azaltmak için çift doğrusal ölçekleme kullanır. Cam efektini açık panelle sınırlar. |
+| **F5** | Kaliteli | Ayrıntılı ölçekleme kullanır. GPU yükü artabilir. |
+
+Sağ tıkla **Ayarlar** menüsünü aç. **Görüntü → Kadraj** ile videoyu sığdırabilir veya kenarlardan kırparak ekranı doldurabilirsin. Varsayılan görünüm en boy oranını korur ve boş kalan kenarları videodan bulanıklaştırır.
+
+**Görünüm** menüsünde vurgu rengi, arayüz boyutu, denetimlerin gizlenme süresi ve panel dokusu bulunur. Sıvı cam ve Buzlu seçenekleri arkadaki görüntüyü örnekler. Mat seçeneği bu efekti kapatır.
+
+<details>
+<summary>Ayarlar ekranı ve klavye kısayolları</summary>
+
+![Oynatma, görüntü, ses ve performans seçenekleri](docs/menu.png)
+
+| Kısayol | İşlem |
+| --- | --- |
+| Boşluk · M | Oynat veya duraklat · Sessize al veya aç |
+| F · F11 · Alt + Enter | Tam ekrana gir veya çık |
+| Ctrl + O · Ctrl + E · Ctrl + P | Video aç · Listeye ekle · Oynatma listesini aç |
+| Ctrl + M · Ctrl + T | Mini oynatıcı · Görünüm |
+| Ctrl + J · Ctrl + R | Altyazı yükle · Ekolayzır |
+| Ctrl + K · Ctrl + L | Yer imleri · A–B döngüsü |
+| Sol / Sağ · Shift + Sol / Sağ | Seçilen aralıkta sar · Bir saniye hassas sar |
+| Virgül · Nokta | Önceki kare · Sonraki kare |
+| Ctrl + I · Ctrl + S | Medya bilgileri · Kareyi PNG olarak kaydet |
+| Ctrl + Q | Konumu kaydet ve çık |
+
+[Tüm kısayollar ve ayarlar](Akis/Kullanim.txt)
+
+</details>
+
+## Nasıl çalışıyor?
+
+- **[Rust başlatıcı](src/main.rs)** yerel Windows dosya seçicisini açar. Dosya yollarını ayrı argümanlar olarak aynı klasördeki mpv işlemine iletir.
+- **[mpv ve Lua](Akis/portable_config/scripts/akis.lua)** desteklenen biçimlerde donanım çözmeyi dener. Otomatik profil, etkin hız 100 kare/sn veya üzerindeyse ya da kare en az 8 milyon pikselse Akıcı ile başlar. Dengeli çalışırken art arda iki ölçümde saniyede en az üç kare kaybı görülürse yükü azaltır.
+- **[Zaman çizgisi](Akis/portable_config/scripts/osc.lua)** sürüklerken saniyede en çok 15 anahtar kare araması yapar. Bırakınca hedef zamana hassas arama gönderir. Uzun veya MPEG-TS kayıtlarda okuma hedefi 90 saniyedir. 128 MiB sınırı ve dosyanın zaman damgaları gerçek sonucu etkiler.
+- **[Cam efekti](Akis/portable_config/cam.glsl)** ekrandaki panelin boyutunu Lua’dan alır. Arkadaki kareyi GPU üzerinde örnekleyerek köşelerde hafif kırılma uygular. Denetimler gizlendiğinde efekt devreden çıkar.
+
+## Kaldırma ve kişisel veriler
+
+Windows’ta **Ayarlar → Uygulamalar → Starlit Akış → Kaldır** yolunu veya Başlat menüsündeki kaldırma kısayolunu kullan. Güncellemeden ve kaldırmadan önce oynatıcıyı kapat.
+
+Kurulum klasörü `%LOCALAPPDATA%\Starlit Akis` altındadır. MSI yalnızca paketle gelen dosyaları ve kısayolları kaldırır. Aşağıdaki kişisel veriler varsa korunur.
+
+| `portable_config` içindeki dosya | İçeriği |
+| --- | --- |
+| `son.txt` · `watch_later/` | Son dosya yolu · İzleme konumları |
+| `gorunum.json` · `ses.txt` | Görünüm tercihleri · Ses düzeyi |
+| `yer-imleri.json` · `Kareler/` | Yer imleri · Kaydedilen PNG dosyaları |
+
+**Son izleneni hatırla** kapatıldığında son dosyanın yolu temizlenir. İzleme konumları ayrı tutulur. Tüm verilerini kaldırmak istiyorsan önce saklamak istediğin kareleri ve imleri ayır. Ardından geride kalan uygulama klasörünü silebilirsin. Taşınabilir sürümde bu klasör ZIP’i çıkardığın yerdedir.
+
+## Kaynaktan derle
+
+Windows x64, PowerShell 7.2 veya üzeri, güncel Rust MSVC araç zinciri ve Windows SDK içeren Visual Studio C++ Build Tools gerekir.
+
+```powershell
+git clone https://github.com/hfatih/Starlit-Akis.git
+cd Starlit-Akis
+pwsh -File .\package.ps1
+```
+
+[Derleme betiği](package.ps1) sabitlenmiş mpv ve WiX arşivlerini indirip SHA-256 değerlerini doğrular. Rust testlerini çalıştırır, uygulamayı derler ve yalnızca listelenmiş dosyaları paketler. MSI, ZIP ve dosya özetleri `dist/` dizinine yazılır.
+
+## Lisans ve katkı
+
+Akış [GPL-3.0-only](LICENSE) ile yayımlanır. [mpv](https://github.com/mpv-player/mpv) ve [rfd](https://github.com/PolyMeilex/rfd) dahil bileşenler için [üçüncü taraf bildirimlerine](THIRD-PARTY.md) bak.
+
+[Hata bildirirken](https://github.com/hfatih/Starlit-Akis/issues/new) sürümü, Windows sürümünü, video biçimini ve tekrar adımlarını ekle. Kişisel yolları ve özel kayıtları paylaşmadan önce gizle.

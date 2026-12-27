@@ -1,0 +1,20 @@
+# Third-party software
+
+Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.com/hfatih/Starlit-Akis/tree/v0.4.0) contains the Rust launcher, Lua interface, GLSL shader, configuration and installer. Akış launches mpv as a separate process. The Windows binaries of mpv are unmodified.
+
+## Playback engine
+
+- [mpv v0.42.0](https://github.com/mpv-player/mpv/releases/tag/v0.42.0) supplies mpv.exe, mpv.com and LICENSE.GPL from the official x86_64-w64-mingw32-full archive. See the [exact source](https://github.com/mpv-player/mpv/archive/refs/tags/v0.42.0.tar.gz), [copyright and license details](https://github.com/mpv-player/mpv/blob/v0.42.0/Copyright), [Windows build workflow](https://github.com/mpv-player/mpv/blob/v0.42.0/.github/workflows/build.yml) and [build scripts](https://github.com/mpv-player/mpv/tree/v0.42.0/ci).
+- The upstream build includes [FFmpeg](https://ffmpeg.org/), [libass](https://github.com/libass/libass), [libplacebo](https://code.videolan.org/videolan/libplacebo) and [LuaJIT](https://luajit.org/). See the upstream distribution for its component licenses. To see build information, run `mpv.com --version` in the installation folder.
+- Akış does not include mpv's file association scripts, optional Java archives or any video content. The package script verifies the upstream archive's SHA-256 before extracting it.
+
+## Launcher
+
+| Component | License used |
+| --- | --- |
+| [rfd 0.16.0](https://github.com/PolyMeilex/rfd) | [MIT](licenses/rfd.txt) |
+| [log 0.4.35](https://github.com/rust-lang/log) | [MIT](licenses/log.txt) |
+| [raw-window-handle 0.6.2](https://github.com/rust-windowing/raw-window-handle) | [MIT](licenses/raw-window-handle.txt) |
+| [windows-sys, windows-targets and windows_x86_64_msvc](https://github.com/microsoft/windows-rs) | [MIT](licenses/windows-rs.txt) |
+
+The Rust standard library is provided under [MIT or Apache-2.0](https://github.com/rust-lang/rust/blob/master/COPYRIGHT). WiX Toolset 3.14.1 is used at build time to generate the MSI. Segoe UI and Segoe Fluent Icons are referenced from Windows and are not bundled.

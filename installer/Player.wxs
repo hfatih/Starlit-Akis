@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Starlit Akış" Language="1055" Codepage="1254" Version="$(var.Version)"
+           Manufacturer="Starlit" UpgradeCode="DCD25B8E-7796-4991-A121-12944D606CC0">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser"
+             InstallPrivileges="limited" Platform="x64" SummaryCodepage="1254"/>
+    <MajorUpgrade DowngradeErrorMessage="Starlit Akış’ın daha yeni bir sürümü zaten yüklü."/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="medium"/>
+    <Property Id="WINMAJOR">
+      <RegistrySearch Id="OSMajor" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                      Name="CurrentMajorVersionNumber" Type="raw" Win64="yes"/>
+    </Property>
+    <Condition Message="Windows 10 veya 11 (x64) gerekli.">Installed OR (VersionNT64 AND WINMAJOR)</Condition>
+    <Icon Id="Player.ico" SourceFile="Akis\akis.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="Player.ico"/>
+    <Property Id="ARPHELPLINK" Value="https://github.com/hfatih/Starlit-Akis/issues"/>
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/hfatih/Starlit-Akis"/>
+    <UIRef Id="WixUI_Minimal"/>
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)"/>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+          <Directory Id="INSTALLFOLDER" Name="Starlit Akis">
+            <Directory Id="Config" Name="portable_config">
+              <Directory Id="Scripts" Name="scripts"/>
+            </Directory>
+            <Directory Id="Licenses" Name="licenses"/>
+          </Directory>
+      </Directory>
+      <Directory Id="DesktopFolder"/>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="StartMenu" Name="Starlit Akış"/>
+      </Directory>
+    </Directory>
+    <DirectoryRef Id="StartMenu">
+      <Component Id="StartLinks" Guid="8CCB7D78-BF4A-4B29-BA53-0FEDD6599957">
+        <Shortcut Id="OpenPlayer" Name="Starlit Akış" Target="[INSTALLFOLDER]Akis.exe"
+                  WorkingDirectory="INSTALLFOLDER" Icon="Player.ico"/>
+        <Shortcut Id="RemovePlayer" Name="Starlit Akış'ı kaldır" Target="[SystemFolder]msiexec.exe"
+                  Arguments="/x [ProductCode]"/>
+        <RemoveFolder Id="RemoveStart" On="uninstall"/>
+        <RegistryValue Root="HKCU" Key="Software\Starlit\Akis" Name="Menu" Type="integer" Value="1" KeyPath="yes"/>
+      </Component>
+    </DirectoryRef>
+    <DirectoryRef Id="DesktopFolder">
+      <Component Id="DesktopLink" Guid="7F760FA3-A4B5-439C-8E74-1EB17436C426">
+        <Shortcut Id="Desktop" Name="Starlit Akış" Target="[INSTALLFOLDER]Akis.exe"
+                  WorkingDirectory="INSTALLFOLDER" Icon="Player.ico"/>
+        <RegistryValue Root="HKCU" Key="Software\Starlit\Akis" Name="Desktop" Type="integer" Value="1" KeyPath="yes"/>
+      </Component>
+    </DirectoryRef>
+    <Feature Id="Player" Title="Starlit Akış" Level="1">
+      <ComponentRef Id="StartLinks"/>
+      <ComponentRef Id="DesktopLink"/>
+      <ComponentGroupRef Id="Payload"/>
+    </Feature>
+  </Product>
+</Wix>

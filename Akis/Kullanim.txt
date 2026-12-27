@@ -1,0 +1,137 @@
+AKIŞ  0.4.0    ·    Windows x64
+
+Masaüstündeki Akış kısayolunu aç. Video aç düğmesiyle bir dosya seç,
+pencereye sürükle veya Son izlenen kartına bas.
+
+PENCERE VE TAM EKRAN
+
+Videolar varsayılan olarak tam ekranda açılır. Ctrl + T ile Görünüm
+menüsüne girip Tam ekranda aç seçeneğini değiştirebilirsin.
+Videoya çift tıklayarak veya F, F11 ya da Alt + Enter tuşlarıyla tam ekrana
+geçip çıkabilirsin. Başlık alanına çift tıklamak pencereyi büyütür veya
+eski boyutuna getirir. Büyütülmüş pencere görev çubuğuna yer bırakır.
+
+Pencereyi taşımak için üstteki boş alandan veya doğrudan videonun üzerinden
+tutup sürükle. Tam ekrandayken sürüklemek pencereyi normal boyutuna döndürür.
+Diğer ekrana taşıdıktan sonra yeniden çift tıklarsan o ekranda büyür.
+
+Görüntü oranını korumak için kalan alanlar videonun bulanık haliyle dolar.
+Üç nokta menüsünden Görüntü bölümünü açarak Kenarları bulanıklaştır
+seçeneğini kapatabilirsin. Kadraj menüsündeki Doldur seçeneği ise
+görüntüyü kenarlardan kırpabilir.
+
+OYNATMA VE SES
+
+Boşluk            Oynat veya duraklat
+F                 Tam ekrana geç veya çık
+Ctrl + O          Yeni video seç
+Ctrl + P          Oynatma listesini aç
+Ctrl + E          Listeye bir veya daha fazla video ekle
+Ctrl + J          Altyazı dosyası yükle
+Ctrl + M          Mini oynatıcıya geç veya önceki pencere boyutuna dön
+Ctrl + T          Görünümü değiştir
+Esc               Önceki menüye dön veya tam ekrandan çık
+M                 Sessize al veya sesi aç
+Fare tekerleği    Sesi 2 puan değiştir
+Yukarı / Aşağı    Sesi 5 puan değiştir
+CC                Ses parçası, altyazı, ses çıkışı ve ses gecikmesi
+1×                Oynatma hızını 0,25× ile 4× arasında seç
+[ ve ]            Hızı değiştir. Backspace ile normal hıza dön
+Ctrl + B          O anı yer imlerine ekle
+Ctrl + K          Yer imlerini ve varsa bölümleri aç
+Ctrl + R          10 bantlı ekolayzırı aç
+Ctrl + I          Medya bilgilerini göster
+Ctrl + S          O anki görüntüyü denetimler olmadan PNG kaydet
+Ctrl + Home       Ana ekrana dön
+Ctrl + Q          Konumu kaydet ve çık
+
+Sağ tık veya sağ alttaki üç noktayla Ayarlar'ı aç. Ses bölümünde Düz, Konuşma,
+Bas, Parlak ve Gece profilleri var. Konuşma orta frekansları öne çıkarır.
+Gece yüksek sesleri yumuşatır. Düz profili bu filtreleri kaldırır.
+CC üzerinden ses ve altyazı gecikmesini ayrı ayrı düzeltebilirsin.
+Altyazı bölümünde boyut, konum, renk ve parça seçimi bulunur. Bazı gömülü
+altyazı biçimleri kendi yazı tipini ve rengini kullanır.
+
+Sağ alttaki ses çubuğuna tıkla veya çubuğu sürükle. Hoparlör simgesine tek
+tıkla sesi kapatıp açabilirsin. Ses düzeyi çıkarken kaydedilir.
+Kontroller gizlendiğinde fareyi hareket ettir. Normal kapatmada da son izleme
+konumu kaydedilir.
+
+HIZLI ERİŞİM
+
+Sol üst köşedeki ok, ana ekrana döner. Video sona erince pencere açık kalır.
+Sol alttaki ada tıklarsan dosyanın teknik bilgileri açılır. Ortadaki küçük
+ileri ve geri düğmeleri tek videoda kare, listede video değiştirir.
+Hız için sağdaki 1× düğmesini aç. Sürgü ve oklar 0,05× aralıklarla çalışır.
+Menülerde yön tuşlarıyla gezip Enter ile seçim yapabilirsin. Ekolayzırda
+sağ ve sol bant değiştirir. Yukarı ve aşağı ses kazancını ayarlar.
+Özel ekolayzır ile hazır ses profilleri ayrı ayrı kullanılır.
+
+Yer imleri videonun dosya yoluna bağlıdır. Yıldızla eklediğin imler zaman
+çubuğunda işaretlenir. Üstteki yıldızdan listeyi aç. Bir satıra tıklayarak
+o ana git. Kalem işareti adı değiştirir, çöp kutusu yalnızca o imi siler.
+İmler portable_config/yer-imleri.json dosyasında saklanır.
+PNG görüntüleri portable_config/Kareler içine kaydedilir.
+
+GÖRÜNÜM
+
+Ana ekrandaki dişli veya Ctrl + T ile vurgu rengini, cam dokusunu, denetim
+boyutunu ve gizlenme süresini seç. Sıvı cam ve Buzlu seçenekleri video
+üzerindeki çubuğun ve menülerin altını işler. Mat seçeneği GPU efektini
+kapatır. Kontroller gizlendiğinde veya Akıcı profilinde açık panel dışındaki efekt devre dışı
+kalır. Sağ alttaki süreye tıklayarak kalan ve toplam süre arasında geçiş yap.
+
+Oynatma menüsünden ok tuşlarının sarma aralığını seçebilirsin. Üstteki
+raptiye pencereyi diğer uygulamaların üzerinde tutar. Mini oynatıcıdan
+çıkmak için Ctrl + M kullan. Listeye eklediğin kayıtlar bu pencerede kalır.
+
+SARMA
+
+Çubuğu sürüklerken saniyede en fazla 15 anahtar kare araması yapılır.
+Bıraktığında seçtiğin zamana daha hassas gider. Hızlı sarma sırasında
+ara kareler atlanabilir. Tek tek incelemek için virgül ve nokta kullan.
+
+Ekran düğmeleri   Yaklaşık 10 sn geri veya 30 sn ileri
+Sol / Sağ         Seçilen aralıkta atla. Başlangıç değeri 10 sn
+Ctrl + Sol / Sağ  Yaklaşık 1 dk atla
+Shift + Sol / Sağ 1 saniye hassas atla
+Ctrl + G          Zamana git. 1:25:03, 85:03 veya 5103 yazabilirsin
+Ctrl + Z          Son atlamayı geri al
+Virgül / Nokta    Önceki veya sonraki kare
+Ctrl + L          Başlangıç belirle, bitiş belirle, döngüyü kapat
+
+GÖRÜNTÜ
+
+Üç nokta menüsünden görüntü ve çözme seçeneklerine ulaşabilirsin.
+Görüntü bölümünde kadraj, yakınlaştırma, döndürme, parlaklık, kontrast,
+doygunluk, gama ve renk tonu ayarları var. Performans bölümünde video
+çözme ve ön bellek ayarlarını elle değiştirebilirsin. F1 ek seçenekleri açar.
+
+F2    Kaynak FPS, ekran yenileme hızı, çözücü, kare kaybı ve ön bellek
+F3    Otomatik. Hız, çözünürlük ve kare kaybına göre ölçeklemeyi ayarlar
+F4    Akıcı. Görüntü işleme yükünü azaltır
+F5    Kaliteli. Daha ayrıntılı ölçekleme kullanır, GPU yükü artabilir
+
+Yeni açılışta görüntü otomatik, ses profili Düz olur. F3 yalnızca görüntü profilini
+otomatiğe döndürür. Desteklenen içerikte GPU, gerekirse işlemci kullanılır.
+Uzun kayıtlarda ve MPEG-TS'te önden okuma hedefi 90 sn, diğerlerinde 20 sn.
+128 MiB sınırı nedeniyle yüksek bit hızında bu süre daha kısa olabilir.
+Kaynak kaydın zaman damgası hataları sarma hassasiyetini etkileyebilir.
+
+YEREL DOSYALAR
+
+Akis klasörünü taşırken içindekileri bir arada tut. portable_config altında
+son.txt son açılan videonun yolunu, ses.txt ses düzeyini ve watch_later
+izleme konumlarını saklar. gorunum.json dosyası görünüm ve sarma tercihlerini
+saklar. Son izleneni hatırla seçeneğini kapatırsan son dosyanın yolu silinir.
+Bu seçenek watch_later içindeki izleme konumlarını etkilemez.
+Video dosyasının kendisi değiştirilmez.
+
+Oynatma motoru    mpv 0.42.0    https://github.com/mpv-player/mpv/releases/tag/v0.42.0
+Başlatıcı         Rust ve rfd 0.16.0    https://github.com/PolyMeilex/rfd
+Akış arayüzü      portable_config/scripts/osc.lua
+Otomatik ayarlar  portable_config/scripts/akis.lua
+Cam efekti        portable_config/cam.glsl
+Windows simgesi    portable_config/pencere.lua
+Akış lisansı      LICENSE (GPL v3)
+mpv lisansı       LICENSE.GPL ve THIRD-PARTY.md
