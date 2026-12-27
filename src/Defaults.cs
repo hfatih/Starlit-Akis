@@ -82,6 +82,11 @@ internal static class Defaults
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "--refresh-shell")
+        {
+            SHChangeNotify(0x08000000, 0x1000, IntPtr.Zero, IntPtr.Zero);
+            return 0;
+        }
         if (args.Length == 1 && args[0] == "--status")
         {
             string path = RegisteredPlayer();

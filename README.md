@@ -16,7 +16,17 @@
   <img src="docs/home.png" width="920" alt="Akış ana ekranı, Video aç düğmesi ve son izlenen dosya">
 </div>
 
-## [0.4.2’de yeni](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.4.2) · Tek tıkla güncelleme
+## [0.4.3’te yeni](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.4.3) · Dosya ve görev çubuğu simgeleri
+
+<img align="right" src="docs/video-icon.png" width="84" height="84" alt="Beyaz dosyanın ortasında Akış logosu">
+
+Akış’la açılan videoların dosya simgesinde pembe yıldızlı logo artık beyaz sayfanın ortasında. Windows bir video karesi gösterebildiğinde kendi küçük resmini kullanır. Bu değişiklik varsayılan oynatıcı seçimlerini etkilemez.
+
+Görev çubuğunda açık pencereler **Starlit Akış** adı ve yıldızlı uygulama simgesiyle gruplanır. Eski bir mpv kısayolunu elle sabitlediysen onu kaldırıp çalışan Akış’ı yeniden sabitleyebilirsin.
+
+**0.4.2 kullanıyorsan** diğer Akış pencerelerini kapat ve **Ayarlar → Güncellemeler → Güncelle ve yeniden aç** seçeneğini kullan.
+
+### Tek tıkla güncelleme
 
 Akış açıldıktan beş saniye sonra ve açık kaldığı sürece altı saatte bir GitHub’daki son kararlı sürümü denetler. Yeni sürüm varsa başlık çubuğunda **Güncelle** düğmesi görünür. İndirme sen tıkladığında başlar.
 
@@ -32,7 +42,7 @@ Akış açıldıktan beş saniye sonra ve açık kaldığı sürece altı saatte
 
 **Taşınabilir kullanım** için [ZIP arşivinin](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Portable-x64.zip) tamamını yazılabilir bir klasöre çıkar ve `Akis.exe` dosyasını çalıştır. Oynatıcıyı başka bir yere taşırken klasörü bir arada tut.
 
-**0.4.1 veya daha eski sürümlerden geçiş** için 0.4.2’yi bir kez elle kurman gerekir. Önce Akış’ı kapat. Kurulu sürümde yeni MSI’ı çalıştır. Taşınabilir sürümde ZIP içindeki `Starlit-Akis` klasörünün içeriğini mevcut `Akis.exe` dosyasının yanına çıkar. Yer imlerini ve izleme konumlarını korumak için mevcut `portable_config` klasörünü silme.
+**0.4.1 veya daha eski sürümlerden geçiş** için 0.4.3’ü bir kez elle kurman gerekir. Önce Akış’ı kapat. Kurulu sürümde yeni MSI’ı çalıştır. Taşınabilir sürümde ZIP içindeki `Starlit-Akis` klasörünün içeriğini mevcut `Akis.exe` dosyasının yanına çıkar. Yer imlerini ve izleme konumlarını korumak için mevcut `portable_config` klasörünü silme.
 
 > Dosyalar kod imzası taşımıyor. Windows yayıncıyı doğrulayamayabilir. İndirdiğin paketin bütünlüğünü [SHA256SUMS.txt](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt) ile kontrol edebilirsin.
 
@@ -56,12 +66,15 @@ Kurulum mevcut oynatıcı ayarlarını değiştirmez. Her türün [son onayını
 
 [Uzantı listesi](installer/video-types.txt) · `.mp4`, `.mkv`, `.ts`, `.m2ts`, `.webm`, `.mov`, `.avi`, `.flv`, `.mts`, `.mpg`, `.mpeg`, `.m4v`, `.wmv`, `.ogv`, `.mxf`
 
+Akış’ı varsayılan seçtiğin türlerde Dosya Gezgini, önizleme üretebiliyorsa video karesini ve köşesinde Akış rozetini gösterir. Önizleme yoksa veya küçük simge görünümündeysen Akış logosu beyaz dosyanın ortasında görünür. Rozetin önizlemelerde görünmesi için Dosya Gezgini seçeneklerindeki **Küçük resimlerde dosya simgesini göster** ayarı açık olmalıdır.
+
 PowerShell’i `Akis.exe` dosyasının bulunduğu klasörde aç.
 
 | Komut | İşlev |
 | --- | --- |
 | `.\Akis.exe --videolari-akisla-ac` | [Yardımcıyı](src/Defaults.cs) ve Windows Ayarları’nı açar. |
 | `.\Akis.exe --varsayilan` | Yardımcıyı başlatmadan Windows Ayarları’nı açar. |
+| `.\Akis.exe --simgeleri-yenile` | Varsayılan uygulama seçimlerini değiştirmeden dosya simgelerini yeniler. |
 | `.\Akis.exe --kaydi-kaldir` | Yalnızca bu taşınabilir kopyanın Windows kaydını kaldırır. |
 
 </details>

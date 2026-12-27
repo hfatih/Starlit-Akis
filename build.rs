@@ -1,5 +1,6 @@
 fn main() {
     println!("cargo:rerun-if-changed=Akis/akis.ico");
+    println!("cargo:rerun-if-changed=installer/video.ico");
     println!("cargo:rerun-if-changed=akis.rc");
     let version = [
         concat!("AKIS_MAJOR=", env!("CARGO_PKG_VERSION_MAJOR")),

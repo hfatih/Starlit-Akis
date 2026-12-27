@@ -17,6 +17,22 @@ void* LoadImageW(void*,const wchar_t*,unsigned int,int,int,unsigned int);
 intptr_t SendMessageTimeoutW(void*,unsigned int,uintptr_t,intptr_t,unsigned int,unsigned int,uintptr_t*);
 void* FindWindowExW(void*,void*,const wchar_t*,const wchar_t*);
 unsigned int GetDpiForWindow(void*);
+uintptr_t SetClassLongPtrW(void*,int,intptr_t);
+typedef struct { unsigned int a; unsigned short b,c; unsigned char d[8]; } AK_GUID;
+typedef struct { AK_GUID fmt; unsigned int id; } AK_KEY;
+typedef struct { unsigned short type,a,b,c; const wchar_t* text; void* unused; } AK_VARIANT;
+typedef struct AK_STORE AK_STORE;
+typedef struct {
+    void* query; void* addref;
+    unsigned long (*release)(AK_STORE*);
+    void* count; void* at; void* get;
+    long (*set)(AK_STORE*,const AK_KEY*,const AK_VARIANT*);
+    long (*commit)(AK_STORE*);
+} AK_STORE_VT;
+struct AK_STORE { AK_STORE_VT* vt; };
+long SHGetPropertyStoreForWindow(void*,const AK_GUID*,AK_STORE**);
+long CoInitializeEx(void*,unsigned long);
+void CoUninitialize(void);
 ]]
 local function wide(s)
     local v=ffi.new("wchar_t[?]",#s+1)
@@ -40,18 +56,58 @@ local function window()
         if owned(h) then return h end
     until h==nil
 end
+-- An explicit window identity keeps taskbar groups and pinned launches on Akis.exe.
+local shell,ole=ffi.load("shell32"),ffi.load("ole32")
+local store_id=ffi.new("AK_GUID",{0x886d8eeb,0x8cf2,0x4446,{0x8d,0x02,0xcd,0xba,0x1d,0xbd,0xcf,0x99}})
+local app_id=ffi.new("AK_GUID",{0x9f4c2855,0x9f79,0x4b39,{0xa8,0xd0,0xe1,0xd4,0x2d,0xe1,0xd5,0xf3}})
+local task_window
+local function taskbar(h,clear)
+    if not owned(h) then return false end
+    local folder=mp.command_native({"expand-path","~~/pencere.lua"}):gsub("/","\\"):match("^(.*)\\[^\\]+\\pencere%.lua$")
+    if not folder then return false end
+    local exe=folder.."\\Akis.exe"
+    -- PKEY_AppUserModel: command, icon, display name, then ID (triggers regrouping).
+    local values={wide('"'..exe..'"'),wide(exe..",-1"),wide("Starlit Akış"),wide("Starlit.Akis.Player")}
+    local ptr=ffi.new("AK_STORE*[1]")
+    local key=ffi.new("AK_KEY")
+    key.fmt=app_id
+    local v=ffi.new("AK_VARIANT")
+    local initialized=ole.CoInitializeEx(nil,0)>=0
+    local ok=shell.SHGetPropertyStoreForWindow(h,store_id,ptr)>=0
+    if ok then
+        local store=ptr[0]
+        for i=1,4 do
+            key.id=i+1
+            if not clear then v.type=31;v.text=values[i] end -- VT_LPWSTR or VT_EMPTY
+            if store.vt.set(store,key,v)<0 then ok=false;break end
+        end
+        if ok then ok=store.vt.commit(store)>=0 end
+        store.vt.release(store)
+    end
+    if initialized then ole.CoUninitialize() end
+    return ok
+end
+mp.register_event("shutdown",function()
+    if task_window then taskbar(task_window,true) end
+end)
+
 local icons,installed={},nil
 local function set_icon()
     local h=window()
     if not h then return end
     local dpi=tonumber(user.GetDpiForWindow(h))
     local key=tostring(h).."/"..dpi
+    if task_window~=h and taskbar(h,false) then task_window=h end
     if installed==key then return end
     local path=wide(mp.command_native({"expand-path","~~/../akis.ico"}))
     for k=0,1 do
         local size=math.floor((k==0 and 16 or 32)*math.max(96,dpi)/96+.5)
         if icons[size]==nil then icons[size]=user.LoadImageW(nil,path,1,size,size,16) end
-        if icons[size]==nil or user.SendMessageTimeoutW(h,128,k,ffi.cast("intptr_t",icons[size]),2,250,nil)==0 then return end
+        if icons[size]==nil then return end
+        local icon=ffi.cast("intptr_t",icons[size])
+        -- Explorer can fall back to the window class even after WM_SETICON.
+        user.SetClassLongPtrW(h,k==0 and -34 or -14,icon)
+        if user.SendMessageTimeoutW(h,128,k,icon,2,250,nil)==0 then return end
     end
     installed=key
     mp.msg.info("Akış simgesi ayarlandı, DPI "..dpi)

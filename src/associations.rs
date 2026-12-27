@@ -7,6 +7,8 @@ use std::process::Command;
 use windows_registry::{CURRENT_USER, Transaction};
 
 const TABLE: &str = include_str!("../installer/associations.txt");
+const VIDEO: &str = r"Software\Classes\Starlit.Akis.Video";
+const ICON: &str = r"Software\Classes\Starlit.Akis.Video\DefaultIcon";
 const COMMAND: &str = r"Software\Classes\Starlit.Akis.Video\shell\open\command";
 const INSTALLER: &str = r"Software\Starlit\Akis";
 const SETTINGS: &str = "ms-settings:defaultapps?registeredAppUser=Starlit%20Ak%C4%B1%C5%9F";
@@ -49,6 +51,52 @@ fn owned_by_installer() -> bool {
         .is_ok()
 }
 
+fn notify_shell(exe: &Path) {
+    let _ = Command::new(exe.with_file_name("Akis.Defaults.exe"))
+        .arg("--refresh-shell")
+        .spawn();
+}
+
+fn legacy_icon(exe: &str, command: Option<&str>, icon: Option<&str>) -> bool {
+    command == Some(&format!("\"{exe}\" \"%1\"")) && icon == Some(&format!("\"{exe}\",0"))
+}
+
+// A portable upgrade keeps the same path. Migrate only our old stock icon,
+// never another copy, a user-customized icon, or a Windows default choice.
+pub(super) fn refresh_icons(exe: &Path, manual: bool) -> io::Result<()> {
+    let path = exe
+        .to_str()
+        .ok_or_else(|| io::Error::other("Geçersiz uygulama yolu."))?;
+    let icon = CURRENT_USER
+        .open(ICON)
+        .and_then(|key| key.get_string(""))
+        .ok();
+    let migrate = legacy_icon(path, registered_command().as_deref(), icon.as_deref())
+        && !owned_by_installer();
+    if migrate {
+        migrate_icons(path).map_err(io::Error::other)?;
+    }
+    if migrate || manual {
+        notify_shell(exe);
+    }
+    Ok(())
+}
+
+fn migrate_icons(exe: &str) -> windows_registry::Result<()> {
+    let transaction = Transaction::new()?;
+    let mut options = CURRENT_USER.options();
+    options.transaction(&transaction).read().write();
+    for (path, name, value) in values(exe) {
+        if path == ICON || (path == VIDEO && name == "TypeOverlay") {
+            let key = options.open(&path)?;
+            if path == ICON || key.get_type(&name).is_err() {
+                key.set_string(name, value)?;
+            }
+        }
+    }
+    transaction.commit()
+}
+
 fn update(exe: &str, remove: bool) -> windows_registry::Result<()> {
     let transaction = Transaction::new()?;
     for (path, name, value) in values(exe) {
@@ -65,7 +113,9 @@ fn update(exe: &str, remove: bool) -> windows_registry::Result<()> {
             options.create().open(path)?.set_string(name, value)?;
         }
     }
-    transaction.commit()
+    transaction.commit()?;
+    notify_shell(Path::new(exe));
+    Ok(())
 }
 
 pub(super) fn guide(exe: &Path) -> io::Result<()> {
@@ -157,6 +207,39 @@ mod tests {
                 == &format!(r"Software\Classes\.{ext}\OpenWithProgids")
                 && n == "Starlit.Akis.Video"));
         }
+    }
+
+    #[test]
+    fn explorer_uses_the_logo_only_as_a_badge_or_app_icon() {
+        let exe = r"C:\Akış & Film\Akis.exe";
+        let rows = values(exe);
+        let logo = format!("\"{exe}\",0");
+        let file = format!("\"{exe}\",-2");
+        assert!(rows.contains(&(ICON.into(), String::new(), file)));
+        assert!(rows.contains(&(VIDEO.into(), "TypeOverlay".into(), logo.clone())));
+        assert!(
+            rows.iter()
+                .filter(|(_, n, _)| n == "ApplicationIcon")
+                .all(|(_, _, v)| *v == logo)
+        );
+        assert!(
+            !rows
+                .iter()
+                .any(|(p, _, _)| p.starts_with(r"Software\Classes\.")
+                    && !p.ends_with(r"\OpenWithProgids"))
+        );
+    }
+
+    #[test]
+    fn only_upgrade_our_own_stock_file_icon() {
+        let exe = r"C:\Akış & Film\Akis.exe";
+        let command = format!("\"{exe}\" \"%1\"");
+        let icon = format!("\"{exe}\",0");
+        assert!(legacy_icon(exe, Some(&command), Some(&icon)));
+        assert!(!legacy_icon(exe, None, Some(&icon)));
+        assert!(!legacy_icon(exe, Some("other"), Some(&icon)));
+        assert!(!legacy_icon(exe, Some(&command), Some("custom.ico,0")));
+        assert!(!legacy_icon(exe, Some(&command), None));
     }
 
     #[test]

@@ -3,7 +3,8 @@ Software\Starlit\Akis\Capabilities|ApplicationName|Starlit Akış
 Software\Starlit\Akis\Capabilities|ApplicationDescription|Akış ile yerel videoları ve yayın kayıtlarını oynatın.
 Software\Starlit\Akis\Capabilities|ApplicationIcon|"{exe}",0
 Software\Classes\Starlit.Akis.Video||Akış videosu
-Software\Classes\Starlit.Akis.Video\DefaultIcon||"{exe}",0
+Software\Classes\Starlit.Akis.Video\DefaultIcon||"{exe}",-2
+Software\Classes\Starlit.Akis.Video|TypeOverlay|"{exe}",0
 Software\Classes\Starlit.Akis.Video\shell\open\command||"{exe}" "%1"
 Software\Classes\Starlit.Akis.Video\Application|ApplicationName|Starlit Akış
 Software\Classes\Starlit.Akis.Video\Application|ApplicationIcon|"{exe}",0

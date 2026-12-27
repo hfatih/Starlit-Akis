@@ -25,12 +25,18 @@ fn player(dir: &Path, files: &[PathBuf]) -> Command {
 }
 
 fn start() -> io::Result<()> {
+    let exe = env::current_exe()?;
     let files: Vec<PathBuf> = env::args_os().skip(1).map(PathBuf::from).collect();
+    if files.len() == 1 && files[0] == Path::new("--simgeleri-yenile") {
+        return associations::refresh_icons(&exe, true);
+    }
+    // A locked-down registry must not prevent playback.
+    let _ = associations::refresh_icons(&exe, false);
     if files.len() == 1 {
         let picks: Vec<PathBuf> = match files[0].to_str() {
-            Some("--videolari-akisla-ac") => return associations::guide(&env::current_exe()?),
-            Some("--varsayilan") => return associations::settings(&env::current_exe()?, false),
-            Some("--kaydi-kaldir") => return associations::settings(&env::current_exe()?, true),
+            Some("--videolari-akisla-ac") => return associations::guide(&exe),
+            Some("--varsayilan") => return associations::settings(&exe, false),
+            Some("--kaydi-kaldir") => return associations::settings(&exe, true),
             Some("--sec") => video_dialog().pick_file().into_iter().collect(),
             Some("--ekle") => video_dialog()
                 .set_title("Akış  ·  Listeye ekle")

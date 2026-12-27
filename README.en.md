@@ -6,7 +6,17 @@
   <img src="docs/playback.png" width="920" alt="Playing a frame counter test clip with speed controls visible">
 </div>
 
-## [What’s new in 0.4.2](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.4.2) · One-click updates
+## [What’s new in 0.4.3](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.4.3) · File and taskbar icons
+
+<img align="right" src="docs/video-icon.png" width="84" height="84" alt="Akış logo centered on a white document">
+
+Videos associated with Akış now use a document icon with the pink star logo in the center. Explorer still displays video thumbnails when available. Your default apps stay the same.
+
+Windows groups player windows under **Starlit Akış** with its own star icon. If you pinned mpv manually, unpin that shortcut and pin the running Akış window.
+
+**Using 0.4.2?** Close other Akış windows and select **Ayarlar → Güncellemeler → Güncelle ve yeniden aç**.
+
+### One-click updates
 
 Akış checks GitHub for the latest stable release five seconds after launch and every six hours while running. When a new version is available, click **Güncelle** in the title bar. Downloads only start on your click. Close other Akış windows first.
 
@@ -20,7 +30,7 @@ Checks send no media paths or preferences. Local playback also works offline.
 
 On Windows 10 or 11 x64, run the per-user MSI or extract the full ZIP to a writable folder and launch `Akis.exe`. The playback engine is included. The files are unsigned. You can compare the SHA-256 hash of your download with [the published checksums](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt).
 
-**Upgrading from 0.4.1 or earlier** · Install 0.4.2 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
+**Upgrading from 0.4.1 or earlier** · Install 0.4.3 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
 
 <a id="windows"></a>
 ## Set Akış as your default player
@@ -33,12 +43,15 @@ The MSI registers Akış for [15 video extensions](installer/video-types.txt) in
 
 The portable edition asks before registering with Windows. The installed edition takes precedence. Before moving or deleting a registered portable copy, remove its registration. Reopen the guide to register it at its new location.
 
+For file types opened by default in Akış, Explorer shows a video thumbnail with the Akış badge when available. Enable **Display file icon on thumbnails** in Explorer to see the badge. Small icons and files without thumbnails use a document icon with a centered Akış logo.
+
 Run these commands in the folder containing `Akis.exe`.
 
 | Command | Action |
 | --- | --- |
 | `.\Akis.exe --videolari-akisla-ac` | Launch the [guide](src/Defaults.cs) and Windows Settings. |
 | `.\Akis.exe --varsayilan` | Open Windows Settings without the guide. |
+| `.\Akis.exe --simgeleri-yenile` | Refresh Explorer file icons without changing default apps. |
 | `.\Akis.exe --kaydi-kaldir` | Remove this portable copy’s registration. |
 
 ## Watching a recording

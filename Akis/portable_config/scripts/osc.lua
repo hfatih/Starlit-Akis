@@ -338,7 +338,7 @@ local function silk()
 end
 -- The check runs outside mpv and never touches the playing file.
 local wake,refresh
-local update={version="0.4.2",state="idle"}
+local update={version="0.4.3",state="idle"}
 local function poll_update(manual)
     if update.busy or (not manual and not pref("updates")) then return end
     update.busy=true
