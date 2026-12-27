@@ -1,7 +1,21 @@
-AKIŞ  0.4.0    ·    Windows x64
+AKIŞ  0.4.1    ·    Windows x64
 
 Masaüstündeki Akış kısayolunu aç. Video aç düğmesiyle bir dosya seç,
 pencereye sürükle veya Son izlenen kartına bas.
+
+VİDEOLARI AKIŞ İLE AÇ
+
+Videoya sağ tıkla ve Birlikte aç → Starlit Akış seç.
+Bir uzantıyı kalıcı seçmek için Birlikte aç → Başka bir uygulama seç
+→ Starlit Akış → Her zaman yolunu izle. Birden çok türü yönetmek için
+oynatıcıda Ayarlar → Videoları Akış’la aç seçeneğine bas.
+Aynı komutu klasörden .\Akis.exe --videolari-akisla-ac ile başlatabilirsin.
+Yardımcı sıradaki uzantıyı bulur, onayı Windows'ta sen verirsin.
+Liste açılmazsa gösterilen uzantıya tıkla. Kapatırsan sonraki çalıştırmada
+yalnız kalan türler gösterilir.
+Taşınabilir sürüm ilk kayıtta onay ister. Kurulu kopya önceliklidir.
+Taşınabilir kopyayı silmeden ya da taşımadan önce bu klasörde
+.\Akis.exe --kaydi-kaldir komutunu çalıştır.
 
 PENCERE VE TAM EKRAN
 

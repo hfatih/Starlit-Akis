@@ -76,10 +76,25 @@ if ([Text.Encoding]::UTF8.GetString($binary).Contains($homePath,[StringCompariso
     throw 'Unexpected build path in launcher'
 }
 
+# Compile the on-demand Settings guide with the Windows .NET Framework compiler.
+$framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
+$references = 'UIAutomationClient','UIAutomationTypes','WindowsBase' | ForEach-Object { "/r:$framework\WPF\$_.dll" }
+$guide = Join-Path $build 'Akis.Defaults.exe'
+$source = Join-Path $build 'Defaults.cs'
+(Get-Content -LiteralPath 'src\Defaults.cs' -Raw).Replace('AKIS_VERSION',$version) | Set-Content -LiteralPath $source -Encoding utf8
+& "$framework\csc.exe" /nologo /warnaserror /optimize+ /target:winexe /platform:x64 /codepage:65001 /utf8output @references /win32icon:Akis\akis.ico /resource:installer\video-types.txt,types "/out:$guide" $source
+Assert-Success 'build Settings guide'
+& "$framework\csc.exe" /nologo /warnaserror /optimize+ /target:exe /main:GuideTests /platform:x64 /codepage:65001 /utf8output @references /resource:installer\video-types.txt,types "/out:$build\GuideTests.exe" $source 'installer\GuideTests.cs'
+Assert-Success 'build guide tests'
+& "$build\GuideTests.exe"
+Assert-Success 'guide tests'
+
+
 # Never publish a live portable_config folder. Copy only authored files.
 $manifest = [ordered]@{
     INSTALLFOLDER = [ordered]@{
         'Akis.exe' = 'target\release\akis.exe'
+        'Akis.Defaults.exe' = $guide
         'akis.ico' = 'Akis\akis.ico'
         'Kullanim.txt' = 'Akis\Kullanim.txt'
         'LICENSE' = 'LICENSE'
@@ -110,6 +125,7 @@ $parts = foreach ($directory in $manifest.Keys) {
         $guid = [guid]::new([byte[]]$bytes[0..15])
         $file = Join-Path $dir $filename
         Copy-Item -LiteralPath $manifest[$directory][$filename] -Destination $file
+        if ($filename -eq 'Akis.Defaults.exe' -and $signing) { Invoke-AkisSignature $file }
         if ($filename -eq 'Akis.exe') {
             $info = (Get-Item -LiteralPath $file).VersionInfo
             if ($info.ProductName -cne 'Starlit Akış' -or $info.ProductVersion -ne $version) {
@@ -128,10 +144,27 @@ $parts = foreach ($directory in $manifest.Keys) {
         $folderCleanup = ''
     }
 }
+# Use the same per-user registry values as the portable launcher's opt-in action.
+# MSI tracks individual values so removing it does not delete shared extension keys.
+$extensions = (Get-Content -Raw -LiteralPath 'installer\video-types.txt').Trim() -split '\s+'
+$registration = foreach ($line in Get-Content -LiteralPath 'installer\associations.txt') {
+    $types = if ($line.Contains('{ext}')) { $extensions } else { @('') }
+    foreach ($type in $types) {
+        $key, $name, $value = $line.Replace('{ext}', $type).Split('|')
+        $attr = if ($name) { ' Name="' + [Security.SecurityElement]::Escape($name) + '"' } else { '' }
+        $data = if ($value) { $value.Replace('{exe}', '[INSTALLFOLDER]Akis.exe') } else { '[AkisEmpty]' }
+        '          <RegistryValue Root="HKCU" Key="{0}"{1} Type="string" Value="{2}"/>' -f
+            [Security.SecurityElement]::Escape($key), $attr, [Security.SecurityElement]::Escape($data)
+    }
+}
 @"
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Fragment>
     <ComponentGroup Id="Payload">
+        <Component Id="WindowsAssociations" Guid="896BCBC2-8688-41BB-805E-6D5E905A27FD" Directory="INSTALLFOLDER" Win64="yes">
+          <RegistryValue Root="HKCU" Key="Software\Starlit\Akis" Name="Associations" Type="integer" Value="1" KeyPath="yes"/>
+$($registration -join [Environment]::NewLine)
+        </Component>
         $($parts -join [Environment]::NewLine)
     </ComponentGroup>
   </Fragment>

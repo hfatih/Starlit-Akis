@@ -721,6 +721,9 @@ local function rows_for(name)
         nav("engine","perf",current("mod"))
         nav("look","brush")
         nav("media","info")
+        row("Videoları Akış’la aç",nil,once(function()
+            command("script-message-to","osc","varsayilan")
+        end),"gear")
     elseif name=="marks" then
         row("Yer imi ekle","Ctrl + B",add_point,"bookmark")
         if num("chapters",0)>0 then nav("chapters","list",tostring(num("chapters",0))) end
@@ -1312,3 +1315,8 @@ local stored=tonumber(read("ses.txt"))
 if stored then mp.set_property_number("volume",clamp(stored,0,100)) end
 if recent=="" or (recent and not utils.file_info(recent)) then recent=nil end
 wake()
+
+mp.register_script_message("varsayilan",function()
+    if flag("fullscreen") then mp.set_property_bool("fullscreen",false) end
+    command("run",path("../Akis.exe"),"--videolari-akisla-ac")
+end)

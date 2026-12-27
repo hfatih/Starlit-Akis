@@ -1,6 +1,8 @@
 #![windows_subsystem = "windows"]
 #![forbid(unsafe_code)]
 
+mod associations;
+
 use std::env;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -9,13 +11,7 @@ use std::process::{Command, ExitCode};
 fn video_dialog() -> rfd::FileDialog {
     rfd::FileDialog::new()
         .set_title("Akış  ·  Video aç")
-        .add_filter(
-            "Video",
-            &[
-                "mp4", "mkv", "ts", "m2ts", "webm", "mov", "avi", "flv", "mts", "mpg", "mpeg",
-                "m4v", "wmv", "ogv", "mxf",
-            ],
-        )
+        .add_filter("Video", &associations::extensions())
         .add_filter("Tüm dosyalar", &["*"])
 }
 
@@ -32,6 +28,9 @@ fn start() -> io::Result<()> {
     let files: Vec<PathBuf> = env::args_os().skip(1).map(PathBuf::from).collect();
     if files.len() == 1 {
         let picks: Vec<PathBuf> = match files[0].to_str() {
+            Some("--videolari-akisla-ac") => return associations::guide(&env::current_exe()?),
+            Some("--varsayilan") => return associations::settings(&env::current_exe()?, false),
+            Some("--kaydi-kaldir") => return associations::settings(&env::current_exe()?, true),
             Some("--sec") => video_dialog().pick_file().into_iter().collect(),
             Some("--ekle") => video_dialog()
                 .set_title("Akış  ·  Listeye ekle")

@@ -16,11 +16,17 @@
   <img src="docs/home.png" width="920" alt="Akış ana ekranı, Video aç düğmesi ve son izlenen dosya">
 </div>
 
-## İlk açılış
+## [0.4.1’de yeni](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.4.1) · Videoları Akış’la aç
+
+Artık Dosya Gezgini’nde bir videoya sağ tıklayıp **Birlikte aç → Starlit Akış** seçebilirsin. MP4, MKV ve diğer video türlerini çift tıklamayla açmak için [varsayılan uygulama yardımcısını](#windows) kullan. Yardımcı, Akış’a atadığın türleri sayar ve kaldığın yerden devam eder.
+
+## Kurulum ve güncelleme
 
 **Windows 10 veya 11, x64.** [MSI paketini](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Setup-x64.msi) çalıştır. Kurulum yalnızca kendi kullanıcı hesabına yapılır. Masaüstünde ve Başlat menüsünde **Starlit Akış** kısayolu oluşur. Kurulumu tamamladıktan sonra internet gerekmez.
 
 **Taşınabilir kullanım** için [ZIP arşivinin](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Portable-x64.zip) tamamını yazılabilir bir klasöre çıkar ve `Akis.exe` dosyasını çalıştır. Oynatıcıyı başka bir yere taşırken klasörü bir arada tut.
+
+**0.4.0’dan geçiş** için önce Akış’ı kapat. Kurulu sürümde yeni MSI’ı çalıştır. Taşınabilir sürümde ZIP içindeki `Starlit-Akis` klasörünün içeriğini mevcut `Akis.exe` dosyasının yanına çıkar. Yer imlerini ve izleme konumlarını korumak için mevcut `portable_config` klasörünü silme.
 
 > Dosyalar kod imzası taşımıyor. Windows yayıncıyı doğrulayamayabilir. İndirdiğin paketin bütünlüğünü [SHA256SUMS.txt](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt) ile kontrol edebilirsin.
 
@@ -28,7 +34,33 @@
 Get-FileHash .\Starlit-Akis-Setup-x64.msi -Algorithm SHA256
 ```
 
-### Uzun bir kaydı izlerken
+<a id="windows"></a>
+## Windows’ta varsayılan oynatıcı olarak seç
+
+1. Akış’ta sağ tıklayıp **Ayarlar → Videoları Akış’la aç** seç. MSI kurduysan aynı kısayolu Başlat menüsünde de bulabilirsin.
+2. İlerleme penceresindeki sayaç kaç dosya türünün Akış’a atandığını gösterir. Yardımcı, Windows Ayarları’nda sıradaki uzantıyı açmayı dener. Liste açılmazsa gösterilen uzantıya kendin tıkla.
+3. **Starlit Akış** seçimini Windows’ta onayla. Sadece MP4 istiyorsan bu adımdan sonra yardımcıyı kapatabilirsin. Tekrar açtığında zaten atanmış türleri atlar.
+
+Kurulum mevcut oynatıcı ayarlarını değiştirmez. Her türün [son onayını Windows’ta sen verirsin](https://learn.microsoft.com/windows/apps/develop/windows-integration/default-apps-platform). Tek bir uzantıyı doğrudan ayarlamak için bir videoya sağ tıkla ve **Birlikte aç → Başka bir uygulama seç → Starlit Akış → Her zaman** yolunu izle.
+
+**Taşınabilir sürüm** ilk kullanımda Windows’a kaydolmak için onay ister. Aynı bilgisayarda kurulu sürüm de varsa öncelik ondadır. Kayıtlı taşınabilir kopyayı silmeden veya taşımadan önce aşağıdaki kayıt kaldırma komutunu kullan. Yeni konumda yardımcıyı açarak tekrar kaydolabilirsin.
+
+<details>
+<summary>Windows’a bildirilen 15 uzantı ve komutlar</summary>
+
+[Uzantı listesi](installer/video-types.txt) · `.mp4`, `.mkv`, `.ts`, `.m2ts`, `.webm`, `.mov`, `.avi`, `.flv`, `.mts`, `.mpg`, `.mpeg`, `.m4v`, `.wmv`, `.ogv`, `.mxf`
+
+PowerShell’i `Akis.exe` dosyasının bulunduğu klasörde aç.
+
+| Komut | İşlev |
+| --- | --- |
+| `.\Akis.exe --videolari-akisla-ac` | [Yardımcıyı](src/Defaults.cs) ve Windows Ayarları’nı açar. |
+| `.\Akis.exe --varsayilan` | Yardımcıyı başlatmadan Windows Ayarları’nı açar. |
+| `.\Akis.exe --kaydi-kaldir` | Yalnızca bu taşınabilir kopyanın Windows kaydını kaldırır. |
+
+</details>
+
+## Uzun bir kaydı izlerken
 
 1. Dosyayı pencereye bırak veya **Video aç** ile seç. Tam ekrandan çıkmak için <kbd>F</kbd> kullan. Videoyu tutup başka bir monitöre sürükleyebilirsin.
 2. Zaman çizgisinden yaklaşık konumu bul. Tam zamanı biliyorsan <kbd>Ctrl</kbd> + <kbd>G</kbd> ile örneğin `1:25:03` yaz. Yanlış yere atlarsan <kbd>Ctrl</kbd> + <kbd>Z</kbd> ile geri dön.
@@ -87,7 +119,7 @@ Sağ tıkla **Ayarlar** menüsünü aç. **Görüntü → Kadraj** ile videoyu s
 
 Windows’ta **Ayarlar → Uygulamalar → Starlit Akış → Kaldır** yolunu veya Başlat menüsündeki kaldırma kısayolunu kullan. Güncellemeden ve kaldırmadan önce oynatıcıyı kapat.
 
-Kurulum klasörü `%LOCALAPPDATA%\Starlit Akis` altındadır. MSI yalnızca paketle gelen dosyaları ve kısayolları kaldırır. Aşağıdaki kişisel veriler varsa korunur.
+Kurulum klasörü `%LOCALAPPDATA%\Starlit Akis` altındadır. MSI paketle gelen dosyaları, kısayolları ve Akış’ın uygulama kaydını kaldırır. Aşağıdaki kişisel veriler varsa korunur.
 
 | `portable_config` içindeki dosya | İçeriği |
 | --- | --- |
@@ -99,7 +131,7 @@ Kurulum klasörü `%LOCALAPPDATA%\Starlit Akis` altındadır. MSI yalnızca pake
 
 ## Kaynaktan derle
 
-Windows x64, PowerShell 7.2 veya üzeri, güncel Rust MSVC araç zinciri ve Windows SDK içeren Visual Studio C++ Build Tools gerekir.
+Windows x64, PowerShell 7.2 veya üzeri, güncel Rust MSVC araç zinciri, .NET Framework 4.8 ve Windows SDK içeren Visual Studio C++ Build Tools gerekir.
 
 ```powershell
 git clone https://github.com/hfatih/Starlit-Akis.git
@@ -107,7 +139,7 @@ cd Starlit-Akis
 pwsh -File .\package.ps1
 ```
 
-[Derleme betiği](package.ps1) sabitlenmiş mpv ve WiX arşivlerini indirip SHA-256 değerlerini doğrular. Rust testlerini çalıştırır, uygulamayı derler ve yalnızca listelenmiş dosyaları paketler. MSI, ZIP ve dosya özetleri `dist/` dizinine yazılır.
+[Derleme betiği](package.ps1) sabitlenmiş mpv ve WiX arşivlerini indirip SHA-256 değerlerini doğrular. Rust başlatıcısını ve Windows için [C# yardımcısını](src/Defaults.cs) derler. Başlatıcı testleriyle [dosya türü kontrollerini](installer/GuideTests.cs) çalıştırır. Yalnızca paket listesinde yer alan dosyaları dağıtıma ekler. MSI, ZIP ve dosya özetleri `dist/` dizinine yazılır.
 
 ## Lisans ve katkı
 
@@ -115,4 +147,4 @@ Akış [GPL-3.0-only](LICENSE) ile yayımlanır. [mpv](https://github.com/mpv-pl
 
 [Hata bildirirken](https://github.com/hfatih/Starlit-Akis/issues/new) sürümü, Windows sürümünü, video biçimini ve tekrar adımlarını ekle. Kişisel yolları ve özel kayıtları paylaşmadan önce gizle.
 
-[Code signing policy](docs/code-signing.md)
+[Kod imzalama politikası](docs/code-signing.md)

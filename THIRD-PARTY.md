@@ -1,6 +1,6 @@
 # Third-party software
 
-Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.com/hfatih/Starlit-Akis/tree/v0.4.0) contains the Rust launcher, Lua interface, GLSL shader, configuration and installer. Akış launches mpv as a separate process. The Windows binaries of mpv are unmodified.
+Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.com/hfatih/Starlit-Akis/tree/v0.4.1) contains the Rust launcher, Lua interface, GLSL shader, configuration and installer. Akış launches mpv as a separate process. The Windows binaries of mpv are unmodified.
 
 ## Playback engine
 
@@ -15,6 +15,6 @@ Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.
 | [rfd 0.16.0](https://github.com/PolyMeilex/rfd) | [MIT](licenses/rfd.txt) |
 | [log 0.4.35](https://github.com/rust-lang/log) | [MIT](licenses/log.txt) |
 | [raw-window-handle 0.6.2](https://github.com/rust-windowing/raw-window-handle) | [MIT](licenses/raw-window-handle.txt) |
-| [windows-sys, windows-targets and windows_x86_64_msvc](https://github.com/microsoft/windows-rs) | [MIT](licenses/windows-rs.txt) |
+| [windows-registry, windows-result, windows-strings, windows-link, windows-sys, windows-targets and windows_x86_64_msvc](https://github.com/microsoft/windows-rs) | [MIT](licenses/windows-rs.txt) |
 
 The Rust standard library is provided under [MIT or Apache-2.0](https://github.com/rust-lang/rust/blob/master/COPYRIGHT). WiX Toolset 3.14.1 is used at build time to generate the MSI. Segoe UI and Segoe Fluent Icons are referenced from Windows and are not bundled.

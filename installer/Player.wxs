@@ -35,6 +35,8 @@
       <Component Id="StartLinks" Guid="8CCB7D78-BF4A-4B29-BA53-0FEDD6599957">
         <Shortcut Id="OpenPlayer" Name="Starlit Akış" Target="[INSTALLFOLDER]Akis.exe"
                   WorkingDirectory="INSTALLFOLDER" Icon="Player.ico"/>
+        <Shortcut Id="DefaultPlayer" Name="Videoları Akış’la aç" Target="[INSTALLFOLDER]Akis.exe"
+                  Arguments="--videolari-akisla-ac" WorkingDirectory="INSTALLFOLDER" Icon="Player.ico"/>
         <Shortcut Id="RemovePlayer" Name="Starlit Akış'ı kaldır" Target="[SystemFolder]msiexec.exe"
                   Arguments="/x [ProductCode]"/>
         <RemoveFolder Id="RemoveStart" On="uninstall"/>

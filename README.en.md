@@ -6,9 +6,34 @@
   <img src="docs/playback.png" width="920" alt="Playing a frame counter test clip with speed controls visible">
 </div>
 
-## Install
+## [What’s new in 0.4.1](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.4.1)
+
+Right-click a video in File Explorer and choose **Open with → Starlit Akış**. The new [default apps guide](#windows) tracks 15 video extensions and skips the ones that already open in Akış.
+
+## Install or upgrade
 
 On Windows 10 or 11 x64, run the per-user MSI or extract the full ZIP to a writable folder and launch `Akis.exe`. The playback engine is included. The files are unsigned. You can compare the SHA-256 hash of your download with [the published checksums](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt).
+
+**Upgrading from 0.4.0** · Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
+
+<a id="windows"></a>
+## Set Akış as your default player
+
+The MSI registers Akış for [15 video extensions](installer/video-types.txt) in **Open with** and **Default apps**. It leaves existing defaults unchanged. Right-click a video and use **Open with → Choose another app → Starlit Akış → Always** to change one type.
+
+1. Right-click inside Akış and choose **Ayarlar → Videoları Akış’la aç**. The MSI also adds this shortcut to the Start menu.
+2. The progress window counts the types that already open with Akış. The guide tries to open the next extension in Windows Settings. If it cannot find the control, click the extension shown in the progress window.
+3. Confirm **Starlit Akış** in Windows for each type you want. Close the guide at any time and reopen it to continue.
+
+The portable edition asks before registering with Windows. The installed edition takes precedence. Before moving or deleting a registered portable copy, remove its registration. Reopen the guide to register it at its new location.
+
+Run these commands in the folder containing `Akis.exe`.
+
+| Command | Action |
+| --- | --- |
+| `.\Akis.exe --videolari-akisla-ac` | Launch the [guide](src/Defaults.cs) and Windows Settings. |
+| `.\Akis.exe --varsayilan` | Open Windows Settings without the guide. |
+| `.\Akis.exe --kaydi-kaldir` | Remove this portable copy’s registration. |
 
 ## Watching a recording
 
@@ -38,7 +63,7 @@ Quit the player before updating or removing it. Use **Settings → Apps → Star
 
 ## Build
 
-Use 64-bit PowerShell 7.2+, a current Rust MSVC toolchain and the Visual Studio C++ Build Tools with the Windows SDK. Run `pwsh -File ./package.ps1` from the repository root. The script verifies pinned mpv and WiX archives, runs the Rust tests, then creates an MSI, a ZIP and SHA-256 checksums in `dist/`.
+Use 64-bit PowerShell 7.2+, a current Rust MSVC toolchain, .NET Framework 4.8 and the Visual Studio C++ Build Tools with the Windows SDK. Run `pwsh -File ./package.ps1` from the repository root. The script verifies pinned mpv and WiX archives, builds the guide with Windows’ .NET Framework compiler, runs the Rust and file type tests, then creates an MSI, a ZIP and SHA-256 checksums in `dist/`.
 
 [GPL-3.0-only](LICENSE) · [Third-party notices](THIRD-PARTY.md) · [Report a bug](https://github.com/hfatih/Starlit-Akis/issues/new)
 
