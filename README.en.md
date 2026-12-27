@@ -41,3 +41,5 @@ Quit the player before updating or removing it. Use **Settings → Apps → Star
 Use 64-bit PowerShell 7.2+, a current Rust MSVC toolchain and the Visual Studio C++ Build Tools with the Windows SDK. Run `pwsh -File ./package.ps1` from the repository root. The script verifies pinned mpv and WiX archives, runs the Rust tests, then creates an MSI, a ZIP and SHA-256 checksums in `dist/`.
 
 [GPL-3.0-only](LICENSE) · [Third-party notices](THIRD-PARTY.md) · [Report a bug](https://github.com/hfatih/Starlit-Akis/issues/new)
+
+[Code signing policy](docs/code-signing.md)

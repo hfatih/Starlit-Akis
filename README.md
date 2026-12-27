@@ -114,3 +114,5 @@ pwsh -File .\package.ps1
 Akış [GPL-3.0-only](LICENSE) ile yayımlanır. [mpv](https://github.com/mpv-player/mpv) ve [rfd](https://github.com/PolyMeilex/rfd) dahil bileşenler için [üçüncü taraf bildirimlerine](THIRD-PARTY.md) bak.
 
 [Hata bildirirken](https://github.com/hfatih/Starlit-Akis/issues/new) sürümü, Windows sürümünü, video biçimini ve tekrar adımlarını ekle. Kişisel yolları ve özel kayıtları paylaşmadan önce gizle.
+
+[Code signing policy](docs/code-signing.md)

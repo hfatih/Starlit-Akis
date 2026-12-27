@@ -1,6 +1,9 @@
 #Requires -Version 7.2
 [CmdletBinding()]
-param()
+param(
+    [ValidatePattern('^[a-fA-F0-9]{40}$')]
+    [string]$SigningThumbprint
+)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { throw 'Use Windows x64 PowerShell.' }
@@ -10,7 +13,6 @@ $build = Join-Path $PSScriptRoot "target\package-$([guid]::NewGuid().ToString('N
 $payload = Join-Path $build 'Starlit-Akis'
 $dist = Join-Path $PSScriptRoot 'dist'
 $cache = Join-Path $PSScriptRoot 'target\downloads'
-New-Item -ItemType Directory -Path $cache,$payload,$dist -Force | Out-Null
 
 function Get-PinnedTool($name, $url, $sha256) {
     $path = Join-Path $cache "$name.zip"
@@ -23,6 +25,37 @@ function Get-PinnedTool($name, $url, $sha256) {
 function Assert-Success($task) {
     if ($LASTEXITCODE -ne 0) { throw "$task failed ($LASTEXITCODE)" }
 }
+# The thumbprint selects a certificate in the current user's Windows store.
+# A hardware token or cloud KSP keeps the private key outside the build tree.
+function Invoke-AkisSignature([string]$Path) {
+    & $signTool sign /sha1 $SigningThumbprint /s My /fd SHA256 /tr 'http://timestamp.digicert.com' /td SHA256 /d 'Starlit Akış' $Path
+    Assert-Success "sign $Path"
+    & $signTool verify /pa /all /tw $Path
+    Assert-Success "verify $Path"
+    $signature = Get-AuthenticodeSignature -LiteralPath $Path
+    if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate -or
+        $signature.SignerCertificate.Thumbprint -ne $SigningThumbprint) {
+        throw "Expected a valid, timestamped signature from the selected certificate: $Path"
+    }
+}
+
+$signing = $PSBoundParameters.ContainsKey('SigningThumbprint')
+if ($signing) {
+    $certificate = Get-ChildItem -LiteralPath 'Cert:\CurrentUser\My' -CodeSigningCert |
+        Where-Object { $_.Thumbprint -eq $SigningThumbprint }
+    if (!$certificate -or !$certificate.HasPrivateKey -or $certificate.Subject -eq $certificate.Issuer -or
+        $certificate.NotBefore -gt (Get-Date) -or $certificate.NotAfter -le (Get-Date)) {
+        throw 'A valid code-signing certificate with an accessible private key is required in CurrentUser\My.'
+    }
+    $signTool = Get-ChildItem -Path "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+        Sort-Object { [version]$_.Directory.Parent.Name } -Descending |
+        Select-Object -First 1 -ExpandProperty FullName
+    if (!$signTool -or (Get-AuthenticodeSignature -LiteralPath $signTool).Status -ne 'Valid') {
+        throw 'Install the Windows SDK signing tools.'
+    }
+    $dist = Join-Path $dist 'signed'
+}
+New-Item -ItemType Directory -Path $cache,$payload -Force | Out-Null
 Get-PinnedTool 'mpv' 'https://github.com/mpv-player/mpv/releases/download/v0.42.0/mpv-v0.42.0-x86_64-w64-mingw32-full.zip' 'c7d4ff6a67dd33659f71d81efa56335fea2213c7522fd67235f3abf0d9ea1dbd'
 Get-PinnedTool 'wix' 'https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip' '6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31'
 # Rust panic locations in dependencies can otherwise disclose the builder's home path.
@@ -77,6 +110,13 @@ $parts = foreach ($directory in $manifest.Keys) {
         $guid = [guid]::new([byte[]]$bytes[0..15])
         $file = Join-Path $dir $filename
         Copy-Item -LiteralPath $manifest[$directory][$filename] -Destination $file
+        if ($filename -eq 'Akis.exe') {
+            $info = (Get-Item -LiteralPath $file).VersionInfo
+            if ($info.ProductName -cne 'Starlit Akış' -or $info.ProductVersion -ne $version) {
+                throw "Launcher metadata must match Starlit Akış $version"
+            }
+            if ($signing) { Invoke-AkisSignature $file }
+        }
         $source = [System.Security.SecurityElement]::Escape($file)
         @"
         <Component Id="$id" Directory="$directory" Guid="$guid" Win64="yes">
@@ -100,18 +140,20 @@ $parts = foreach ($directory in $manifest.Keys) {
 $text = (Get-Content LICENSE -Raw).Replace('\','\\').Replace('{','\{').Replace('}','\}')
 $rtf = '{\rtf1\ansi\deff0{\fonttbl{\f0 Segoe UI;}}\f0\fs18 ' + ($text -replace '\r?\n', '\par ') + '}'
 Set-Content -LiteralPath "$build\license.rtf" -Value $rtf -Encoding ascii
-$msi = Join-Path $dist 'Starlit-Akis-Setup-x64.msi'
-$zip = Join-Path $dist 'Starlit-Akis-Portable-x64.zip'
+$msi = Join-Path $build 'Starlit-Akis-Setup-x64.msi'
+$zip = Join-Path $build 'Starlit-Akis-Portable-x64.zip'
 & "$build\wix\candle.exe" -nologo -arch x64 "-dVersion=$version" "-dLicenseRtf=$build\license.rtf" -out "$build\" installer\Player.wxs "$build\Files.wxs"
 Assert-Success 'candle'
 # ICE91 concerns per-machine installs. This package only installs for the current user.
 & "$build\wix\light.exe" -nologo -sice:ICE91 -ext WixUIExtension -cultures:tr-tr -out $msi -spdb "$build\Player.wixobj" "$build\Files.wixobj"
 Assert-Success 'light'
-[System.IO.Compression.ZipFile]::CreateFromDirectory($payload,"$build\portable.zip",[System.IO.Compression.CompressionLevel]::Optimal,$true)
-Copy-Item -LiteralPath "$build\portable.zip" -Destination $zip -Force
+if ($signing) { Invoke-AkisSignature $msi }
+[System.IO.Compression.ZipFile]::CreateFromDirectory($payload,$zip,[System.IO.Compression.CompressionLevel]::Optimal,$true)
 $hashes = foreach ($artifact in $msi,$zip) {
     $hash = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $(Split-Path -Leaf $artifact)"
 }
-$hashes | Set-Content -LiteralPath "$dist\SHA256SUMS.txt" -Encoding ascii
+$hashes | Set-Content -LiteralPath "$build\SHA256SUMS.txt" -Encoding ascii
+New-Item -ItemType Directory -Path $dist -Force | Out-Null
+Copy-Item -LiteralPath $msi,$zip,"$build\SHA256SUMS.txt" -Destination $dist -Force
 $hashes

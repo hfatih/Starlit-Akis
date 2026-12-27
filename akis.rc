@@ -1,1 +1,36 @@
+#pragma code_page(65001)
+#include <winver.h>
+
+#define AS_TEXT_IMPL(x) #x
+#define AS_TEXT(x) AS_TEXT_IMPL(x)
+#define AKIS_VERSION AS_TEXT(AKIS_MAJOR) "." AS_TEXT(AKIS_MINOR) "." AS_TEXT(AKIS_PATCH)
+
 1 ICON "Akis/akis.ico"
+
+1 VERSIONINFO
+FILEVERSION AKIS_MAJOR,AKIS_MINOR,AKIS_PATCH,0
+PRODUCTVERSION AKIS_MAJOR,AKIS_MINOR,AKIS_PATCH,0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE 0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "041F04B0"
+        BEGIN
+            VALUE "CompanyName", "Starlit"
+            VALUE "FileDescription", "Starlit Akış"
+            VALUE "FileVersion", AKIS_VERSION
+            VALUE "InternalName", "Akis"
+            VALUE "OriginalFilename", "Akis.exe"
+            VALUE "ProductName", "Starlit Akış"
+            VALUE "ProductVersion", AKIS_VERSION
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x041F, 1200
+    END
+END
