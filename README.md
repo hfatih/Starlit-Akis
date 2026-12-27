@@ -16,9 +16,15 @@
   <img src="docs/home.png" width="920" alt="Akış ana ekranı, Video aç düğmesi ve son izlenen dosya">
 </div>
 
-## [0.4.1’de yeni](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.4.1) · Videoları Akış’la aç
+## [0.4.2’de yeni](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.4.2) · Tek tıkla güncelleme
 
-Artık Dosya Gezgini’nde bir videoya sağ tıklayıp **Birlikte aç → Starlit Akış** seçebilirsin. MP4, MKV ve diğer video türlerini çift tıklamayla açmak için [varsayılan uygulama yardımcısını](#windows) kullan. Yardımcı, Akış’a atadığın türleri sayar ve kaldığın yerden devam eder.
+Akış açıldıktan beş saniye sonra ve açık kaldığı sürece altı saatte bir GitHub’daki son kararlı sürümü denetler. Yeni sürüm varsa başlık çubuğunda **Güncelle** düğmesi görünür. İndirme sen tıkladığında başlar.
+
+- **Elle denetlemek** veya otomatik denetimi kapatmak için **Ayarlar → Güncellemeler** menüsünü aç. Ana ekrandayken dişli simgesinden aynı menüye ulaşabilirsin.
+- **Güncellemek** için diğer Akış pencerelerini kapat ve **Güncelle** düğmesine bas. İndirme sırasında izleyebilirsin. Akış, sürüm numarasını, dosya boyutunu ve GitHub’ın bildirdiği SHA-256 özetini doğruladıktan sonra konumu kaydedip yeniden açılır.
+- **Tercihlerin korunur.** Ses, görünüm, yer imleri, kaydedilmiş kareler ve izleme konumları kalır. Kişiselleştirdiğin `mpv.conf`, `input.conf` ve `menu.conf` da saklanır. **Son izleneni hatırla** kapalıysa ana sayfa açılır. Geçici oynatma listesi yeniden oluşturulmaz.
+
+İnternet yoksa yerel videolarını izlemeye devam edebilirsin. Denetim yalnızca [GitHub Releases](https://github.com/hfatih/Starlit-Akis/releases) bilgisi ister. Video yolların ve tercihlerin gönderilmez.
 
 ## Kurulum ve güncelleme
 
@@ -26,7 +32,7 @@ Artık Dosya Gezgini’nde bir videoya sağ tıklayıp **Birlikte aç → Starli
 
 **Taşınabilir kullanım** için [ZIP arşivinin](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Portable-x64.zip) tamamını yazılabilir bir klasöre çıkar ve `Akis.exe` dosyasını çalıştır. Oynatıcıyı başka bir yere taşırken klasörü bir arada tut.
 
-**0.4.0’dan geçiş** için önce Akış’ı kapat. Kurulu sürümde yeni MSI’ı çalıştır. Taşınabilir sürümde ZIP içindeki `Starlit-Akis` klasörünün içeriğini mevcut `Akis.exe` dosyasının yanına çıkar. Yer imlerini ve izleme konumlarını korumak için mevcut `portable_config` klasörünü silme.
+**0.4.1 veya daha eski sürümlerden geçiş** için 0.4.2’yi bir kez elle kurman gerekir. Önce Akış’ı kapat. Kurulu sürümde yeni MSI’ı çalıştır. Taşınabilir sürümde ZIP içindeki `Starlit-Akis` klasörünün içeriğini mevcut `Akis.exe` dosyasının yanına çıkar. Yer imlerini ve izleme konumlarını korumak için mevcut `portable_config` klasörünü silme.
 
 > Dosyalar kod imzası taşımıyor. Windows yayıncıyı doğrulayamayabilir. İndirdiğin paketin bütünlüğünü [SHA256SUMS.txt](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt) ile kontrol edebilirsin.
 
@@ -114,6 +120,7 @@ Sağ tıkla **Ayarlar** menüsünü aç. **Görüntü → Kadraj** ile videoyu s
 - **[mpv ve Lua](Akis/portable_config/scripts/akis.lua)** desteklenen biçimlerde donanım çözmeyi dener. Otomatik profil, etkin hız 100 kare/sn veya üzerindeyse ya da kare en az 8 milyon pikselse Akıcı ile başlar. Dengeli çalışırken art arda iki ölçümde saniyede en az üç kare kaybı görülürse yükü azaltır.
 - **[Zaman çizgisi](Akis/portable_config/scripts/osc.lua)** sürüklerken saniyede en çok 15 anahtar kare araması yapar. Bırakınca hedef zamana hassas arama gönderir. Uzun veya MPEG-TS kayıtlarda okuma hedefi 90 saniyedir. 128 MiB sınırı ve dosyanın zaman damgaları gerçek sonucu etkiler.
 - **[Cam efekti](Akis/portable_config/cam.glsl)** ekrandaki panelin boyutunu Lua’dan alır. Arkadaki kareyi GPU üzerinde örnekleyerek köşelerde hafif kırılma uygular. Denetimler gizlendiğinde efekt devreden çıkar.
+- **[Güncelleyici](src/Updater.cs)** yalnızca [resmî depodaki kararlı sürümü](src/Release.cs) değerlendirir. Kurulu sürümde Windows Installer’ı kullanır. Taşınabilir sürümde [paket listesindeki dosyaları](src/Install.cs) geçici klasörde hazırlar ve değiştirme hatasında önceki dosyaları geri yüklemeyi dener.
 
 ## Kaldırma ve kişisel veriler
 
@@ -139,7 +146,7 @@ cd Starlit-Akis
 pwsh -File .\package.ps1
 ```
 
-[Derleme betiği](package.ps1) sabitlenmiş mpv ve WiX arşivlerini indirip SHA-256 değerlerini doğrular. Rust başlatıcısını ve Windows için [C# yardımcısını](src/Defaults.cs) derler. Başlatıcı testleriyle [dosya türü kontrollerini](installer/GuideTests.cs) çalıştırır. Yalnızca paket listesinde yer alan dosyaları dağıtıma ekler. MSI, ZIP ve dosya özetleri `dist/` dizinine yazılır.
+[Derleme betiği](package.ps1) sabitlenmiş mpv ve WiX arşivlerini indirip SHA-256 değerlerini doğrular. Rust başlatıcısını ve Windows için [C# yardımcısını](src/Defaults.cs) derler. Başlatıcı, [dosya türü](installer/GuideTests.cs) ve [güncelleme](installer/UpdateTests.cs) testlerini çalıştırır. Yalnızca paket listesinde yer alan dosyaları dağıtıma ekler. MSI, ZIP ve dosya özetleri `dist/` dizinine yazılır.
 
 ## Lisans ve katkı
 

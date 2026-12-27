@@ -113,6 +113,30 @@ foreach ($f in 'input.conf','menu.conf','mpv.conf','pencere.lua','akis.bgra','ca
 foreach ($f in 'akis.lua','osc.lua') { $manifest.Scripts[$f] = "Akis\portable_config\scripts\$f" }
 foreach ($f in 'rfd.txt','log.txt','raw-window-handle.txt','windows-rs.txt') { $manifest.Licenses[$f] = "licenses\$f" }
 $folders = @{ INSTALLFOLDER=''; Config='portable_config'; Scripts='portable_config\scripts'; Licenses='licenses' }
+# Keep the updater independent of the running player and embed the release file list.
+$update = Join-Path $build 'Akis.Update.exe'
+$manifest.INSTALLFOLDER['Akis.Update.exe'] = $update
+$updateFiles = foreach ($directory in $manifest.Keys) {
+    foreach ($name in $manifest[$directory].Keys) {
+        if ($directory -eq 'INSTALLFOLDER') { $name } else { Join-Path $folders[$directory] $name }
+    }
+}
+$updateFiles | Sort-Object | Set-Content "$build\payload.txt" -Encoding ascii
+$updateSource = Join-Path $build 'Updater.cs'
+(Get-Content -LiteralPath 'src\Updater.cs' -Raw).Replace('AKIS_VERSION',$version) | Set-Content -LiteralPath $updateSource -Encoding utf8
+$updateArgs = @('/nologo','/warnaserror','/optimize+','/platform:x64','/codepage:65001','/utf8output',
+    '/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:System.Web.Extensions.dll',
+    "/resource:$build\payload.txt,files",$updateSource,'src\Release.cs','src\Install.cs')
+foreach ($name in 'mpv.conf','input.conf','menu.conf') {
+    $updateArgs += "/resource:Akis\portable_config\$name,$name"
+}
+& "$framework\csc.exe" /target:winexe /win32icon:Akis\akis.ico "/out:$update" @updateArgs
+Assert-Success 'build updater'
+& "$framework\csc.exe" /target:exe /main:UpdateTests "/out:$build\UpdateTests.exe" @updateArgs 'installer\UpdateTests.cs'
+Assert-Success 'compile update tests'
+& "$build\UpdateTests.exe"
+Assert-Success 'update tests'
+
 $parts = foreach ($directory in $manifest.Keys) {
     $dir = Join-Path $payload $folders[$directory]
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
@@ -125,7 +149,7 @@ $parts = foreach ($directory in $manifest.Keys) {
         $guid = [guid]::new([byte[]]$bytes[0..15])
         $file = Join-Path $dir $filename
         Copy-Item -LiteralPath $manifest[$directory][$filename] -Destination $file
-        if ($filename -eq 'Akis.Defaults.exe' -and $signing) { Invoke-AkisSignature $file }
+        if ($filename -in 'Akis.Defaults.exe','Akis.Update.exe' -and $signing) { Invoke-AkisSignature $file }
         if ($filename -eq 'Akis.exe') {
             $info = (Get-Item -LiteralPath $file).VersionInfo
             if ($info.ProductName -cne 'Starlit Akış' -or $info.ProductVersion -ne $version) {

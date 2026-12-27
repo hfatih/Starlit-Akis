@@ -113,6 +113,7 @@ local styles = {
     remaining={{"Toplam",false},{"Kalan",true}},
     kenar={{"Bulanık","blur"},{"Düz","color"}},
     baslat={{"Tam ekran",true},{"Pencere",false}},
+    updates={{"Açık",true},{"Kapalı",false}},
     history={{"Açık",true},{"Kapalı",false}}
 }
 local prefs=utils.parse_json(read("gorunum.json") or "{}")
@@ -335,12 +336,69 @@ local function silk()
     canvas=before
     canvas:append(backdrop.ass)
 end
+-- The check runs outside mpv and never touches the playing file.
+local wake,refresh
+local update={version="0.4.2",state="idle"}
+local function poll_update(manual)
+    if update.busy or (not manual and not pref("updates")) then return end
+    update.busy=true
+    update.state="checking"
+    refresh()
+    mp.command_native_async({name="subprocess",args={path("../Akis.Update.exe"),"--check"},
+        playback_only=false,capture_stdout=true},function(ok,result)
+        update.busy=false
+        local s=ok and result and result.status==0 and (result.stdout or ""):match("^%s*(%S+)%s*$") or ""
+        if not manual and not pref("updates") then update.state="idle"; return end
+        if s:match("^%d+%.%d+%.%d+$") then
+            update.available=s
+            update.state="available"
+        elseif s=="current" then
+            update.state="current"
+            update.available=nil
+        else
+            update.state="error"
+        end
+        if manual or update.available then wake() else refresh() end
+    end)
+end
+local function install_update()
+    if update.busy or not update.available then return end
+    local pid=get("pid")
+    if not pid then update.state="failed";return end
+    update.busy=true
+    update.state="installing"
+    wake()
+    local resume=pref("history") and not flag("idle-active") and get("path") and "1" or "0"
+    mp.command_native_async({name="subprocess",args={path("../Akis.Update.exe"),"--install",
+        update.available,pid,resume},playback_only=false,capture_stdout=true},function(ok,result)
+        local s=ok and result and (result.stdout or ""):match("^%s*(%S+)%s*$") or ""
+        if s=="ready" and result.status==0 then
+            if not flag("idle-active") and get("path") then command("quit-watch-later")
+            else command("quit") end
+            return
+        end
+        update.busy=false
+        update.state=s=="busy" and "busy" or "failed"
+        mp.osd_message(s=="busy" and "Diğer Akış penceresini kapat" or "Güncelleme yapılamadı. Tekrar dene.",4)
+        wake()
+    end)
+end
+local function update_banner(u)
+    if not update.available or sheet or W<495*u then return end
+    local busy=update.state=="installing"
+    local caption=busy and "İndiriliyor…" or ("Güncelle  ·  "..update.available)
+    local a,b,w,h=114*u,5*u,143*u,24*u
+    local over=add("new-release",a,b,w,h,install_update,busy and "Dosya doğrulanınca Akış yeniden açılır" or "Güncelle ve yeniden aç")
+    rect(a,b,w,h,12*u,accent,over and 0 or 18)
+    text(a+w/2,b+h/2,caption,14*u,ink,5,"Segoe UI Semibold")
+end
 local function home()
     local cx,cy=sheet and W<1010 and (W-312)/2 or W/2,H*.45 - max(0,500-H)*.2
     silk()
     local u=toolbar
     mark(13*u,7*u,20*u);text(41*u,17*u,"Akış",17*u,white,4,"Segoe UI Semibold")
     frame_buttons()
+    update_banner(u)
     tool("look",W-134*u,"gear","Görünüm",pick("look"),sheet=="look")
     mark(cx-46,cy-129,92)
     text(cx,cy+1,"Akış",48,white,5,"Segoe UI Semibold")
@@ -441,6 +499,7 @@ local function header()
     tool("back-home",19*u,"homeback","Ana ekran",home_screen)
     mark(43*u,7*u,20*u)
     text(70*u,17*u,"Akış",17*u,white,4,"Segoe UI Semibold")
+    update_banner(u)
     local xr=W-134*u
     tool("open",xr,"folder","Video aç",function()message("ac")end)
     tool("pin",xr-36*u,"pin","Üstte tut",function() command("cycle","ontop") end,flag("ontop"))
@@ -658,6 +717,7 @@ local function set_tone(i)
     end
 end
 local headings={
+    updates="Güncellemeler",
     tone="Ses profili",settings="Ayarlar",eq="Ekolayzer",marks="Yer imleri",chapters="Bölümler",media="Medya bilgileri",speed="Oynatma hızı",mod="Görüntü profili",cozum="Video çözme",
     bellek="Ön bellek",tracks="Ses ve altyazı",look="Görünüm",color="Vurgu rengi",
     glass="Panel dokusu",scale="Arayüz boyutu",delay="Denetimleri gizle",
@@ -712,6 +772,7 @@ local function rows_for(name)
         if k=="color" then r.swatch=accent end
     end
     if name=="settings" then
+        nav("updates","reset",update.available or update.version)
         nav("playback","play")
         nav("marks","bookmark",tostring(#marks_data))
         nav("queue","list",tostring(num("playlist-count",0)))
@@ -724,6 +785,19 @@ local function rows_for(name)
         row("Videoları Akış’la aç",nil,once(function()
             command("script-message-to","osc","varsayilan")
         end),"gear")
+    elseif name=="updates" then
+        row("Yüklü sürüm",update.version)
+        if update.available then
+            row(update.state=="installing" and "İndiriliyor…" or "Güncelle ve yeniden aç",update.available,install_update)
+        end
+        local label=({checking="Kontrol ediliyor…",current="Güncel · Yeniden denetle",
+            installing="Doğrulamadan sonra yeniden açılır",error="Bağlanılamadı · Tekrar dene",
+            failed="Güncelleme başarısız · Denetle",busy="Diğer pencereleri kapat"})[update.state]
+        row(label or "Güncellemeleri denetle",nil,function()poll_update(true)end,"reset")
+        toggle("Otomatik denetle",pref("updates"),function()
+            persist("updates",3-prefs.updates)
+            if pref("updates") then poll_update(false) end
+        end)
     elseif name=="marks" then
         row("Yer imi ekle","Ctrl + B",add_point,"bookmark")
         if num("chapters",0)>0 then nav("chapters","list",tostring(num("chapters",0))) end
@@ -758,6 +832,7 @@ local function rows_for(name)
         toggle("FPS ve kare kaybı",setting("panel"),function() message("panel") end)
         row("Ayrıntılı istatistikler","Shift + I",once(function() command("script-binding","stats/display-stats-toggle") end),"info")
     elseif name=="look" then
+        nav("updates","reset",update.available or update.version)
         prefrow("color","brush")
         prefrow("glass","layers")
         prefrow("scale","size")
@@ -1058,7 +1133,6 @@ local function pointer()
     if p and p.x and sx then x,y=p.x/sx,p.y/sy end
 end
 
-local wake
 -- Only take over navigation while our flyout is visible.
 local bound
 local function keyboard()
@@ -1138,7 +1212,7 @@ local function render()
         overlay:update()
     end
 end
-local function refresh()
+refresh=function()
     if frame then return end
     frame=mp.add_timeout(1/60,function() frame=nil;render() end)
 end
@@ -1265,7 +1339,7 @@ local function close_sheet()
 end
 
 mp.register_script_message("show",function(key)
-    if flag("idle-active") then key="look" end
+    if flag("idle-active") and key~="updates" then key="look" end
     if headings[key] then pick(key)();wake() end
 end)
 mp.add_forced_key_binding("mouse_move","ui-move",move)
@@ -1316,6 +1390,8 @@ if stored then mp.set_property_number("volume",clamp(stored,0,100)) end
 if recent=="" or (recent and not utils.file_info(recent)) then recent=nil end
 wake()
 
+mp.add_timeout(5,function() poll_update(false) end)
+mp.add_periodic_timer(6*60*60,function() poll_update(false) end)
 mp.register_script_message("varsayilan",function()
     if flag("fullscreen") then mp.set_property_bool("fullscreen",false) end
     command("run",path("../Akis.exe"),"--videolari-akisla-ac")

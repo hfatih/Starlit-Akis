@@ -1,6 +1,6 @@
 # Third-party software
 
-Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.com/hfatih/Starlit-Akis/tree/v0.4.1) contains the Rust launcher, Lua interface, GLSL shader, configuration and installer. Akış launches mpv as a separate process. The Windows binaries of mpv are unmodified.
+Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.com/hfatih/Starlit-Akis/tree/v0.4.2) contains the Rust launcher, Lua interface, GLSL shader, configuration, Windows helpers and installer. Akış launches mpv as a separate process. The Windows binaries of mpv are unmodified.
 
 ## Playback engine
 

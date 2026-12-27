@@ -1,7 +1,21 @@
-AKIŞ  0.4.1    ·    Windows x64
+AKIŞ  0.4.2    ·    Windows x64
 
 Masaüstündeki Akış kısayolunu aç. Video aç düğmesiyle bir dosya seç,
 pencereye sürükle veya Son izlenen kartına bas.
+
+GÜNCELLEMELER
+
+Açılıştan 5 saniye sonra ve ardından 6 saatte bir GitHub’daki son kararlı
+sürüm kontrol edilir. Yeni sürüm varsa üstte Güncelle düğmesi görünür.
+Tıkladığında paket iner. Doğrulama bitince Akış konumu kaydeder ve yeniden
+açılır. Son izleneni hatırla kapalıysa ana sayfaya döner. Açık diğer Akış
+pencerelerini önceden kapat. Oynatma listesi ve kaydedilmemiş geçici
+değişiklikler yeniden açılmaz.
+
+Ayarlar → Güncellemeler menüsünden elle kontrol edebilir veya otomatik
+denetimi kapatabilirsin. Ana ekranda dişli simgesinden aynı menüye ulaş.
+Kontrol için GitHub’a bağlanılır. Kişisel dosya yolları gönderilmez.
+Ayarlar, yer imleri, son izlenen ve kayıtlı kareler korunur.
 
 VİDEOLARI AKIŞ İLE AÇ
 

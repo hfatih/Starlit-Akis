@@ -6,15 +6,21 @@
   <img src="docs/playback.png" width="920" alt="Playing a frame counter test clip with speed controls visible">
 </div>
 
-## [What’s new in 0.4.1](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.4.1)
+## [What’s new in 0.4.2](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.4.2) · One-click updates
 
-Right-click a video in File Explorer and choose **Open with → Starlit Akış**. The new [default apps guide](#windows) tracks 15 video extensions and skips the ones that already open in Akış.
+Akış checks GitHub for the latest stable release five seconds after launch and every six hours while running. When a new version is available, click **Güncelle** in the title bar. Downloads only start on your click. Close other Akış windows first.
+
+- Open **Ayarlar → Güncellemeler** to check manually or turn off automatic checks. On the home screen, use the gear icon.
+- The [updater](src/Updater.cs) chooses the MSI or the portable ZIP, verifies the version, size and SHA-256 against GitHub, then saves your playback position and restarts. Windows Installer manages MSI upgrades. The portable updater stages the package and attempts to roll back file replacement errors.
+- Volume, appearance, bookmarks, screenshots, playback positions and customized `mpv.conf`, `input.conf` and `menu.conf` files are retained. With playback history disabled, Akış returns to its home screen. Temporary playlists are not restored.
+
+Checks send no media paths or preferences. Local playback also works offline.
 
 ## Install or upgrade
 
 On Windows 10 or 11 x64, run the per-user MSI or extract the full ZIP to a writable folder and launch `Akis.exe`. The playback engine is included. The files are unsigned. You can compare the SHA-256 hash of your download with [the published checksums](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt).
 
-**Upgrading from 0.4.0** · Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
+**Upgrading from 0.4.1 or earlier** · Install 0.4.2 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
 
 <a id="windows"></a>
 ## Set Akış as your default player
@@ -63,7 +69,7 @@ Quit the player before updating or removing it. Use **Settings → Apps → Star
 
 ## Build
 
-Use 64-bit PowerShell 7.2+, a current Rust MSVC toolchain, .NET Framework 4.8 and the Visual Studio C++ Build Tools with the Windows SDK. Run `pwsh -File ./package.ps1` from the repository root. The script verifies pinned mpv and WiX archives, builds the guide with Windows’ .NET Framework compiler, runs the Rust and file type tests, then creates an MSI, a ZIP and SHA-256 checksums in `dist/`.
+Use 64-bit PowerShell 7.2+, a current Rust MSVC toolchain, .NET Framework 4.8 and the Visual Studio C++ Build Tools with the Windows SDK. Run `pwsh -File ./package.ps1` from the repository root. The script verifies pinned mpv and WiX archives, builds the guide with Windows’ .NET Framework compiler, runs the Rust, file type and [update tests](installer/UpdateTests.cs), then creates an MSI, a ZIP and SHA-256 checksums in `dist/`.
 
 [GPL-3.0-only](LICENSE) · [Third-party notices](THIRD-PARTY.md) · [Report a bug](https://github.com/hfatih/Starlit-Akis/issues/new)
 
