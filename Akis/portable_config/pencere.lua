@@ -173,4 +173,100 @@ local function drag_to(s,x,y)
     end
     return true
 end
-return {begin=drag_start,move=drag_to,held=function()return user.GetAsyncKeyState(1)<0 end}
+-- Local, read-only video context. One consenting player per Windows session.
+-- No control pipe. Closing the last handle destroys the pagefile-backed view.
+ffi.cdef[[
+void* CreateFileMappingW(void*,void*,unsigned long,unsigned long,unsigned long,const wchar_t*);
+void* MapViewOfFile(void*,unsigned long,unsigned long,unsigned long,size_t);
+int UnmapViewOfFile(const void*);
+int CloseHandle(void*);
+unsigned long GetLastError(void);
+void SetLastError(unsigned long);
+unsigned long long GetTickCount64(void);
+unsigned int GetDriveTypeW(const wchar_t*);
+]]
+local bridge,utils={},require "mp.utils"
+local mapping,header,timer,source,fullpath,session
+local audio_session,audio_track
+local function embedded_audio()
+    if mp.get_property_bool("current-tracks/audio/external",true) then return nil end
+    return mp.get_property_number("current-tracks/audio/id")
+end
+local function stop_share()
+    audio_session,audio_track=nil,nil
+    if timer then timer:kill();timer=nil end
+    if header then
+        header[0]=0
+        ffi.fill(header+1,65532)
+        kernel.UnmapViewOfFile(header)
+        header=nil
+    end
+    if mapping then kernel.CloseHandle(mapping);mapping=nil end
+    source,fullpath,session=nil,nil,nil
+end
+local function publish()
+    if not header then return end
+    if source~=mp.get_property("path") then stop_share();return end
+    local sub=mp.get_property_bool("sub-visibility") and mp.get_property("sub-text","") or ""
+    if audio_session and audio_track~=embedded_audio() then audio_session,audio_track=nil,nil end
+    local json=utils.format_json({
+        audio_session=audio_session,audio_track=audio_track,
+        session=session, tick=tonumber(kernel.GetTickCount64()), pid=tonumber(pid),
+        path=fullpath, track=mp.get_property_number("vid"),
+        position=mp.get_property_number("time-pos"), duration=mp.get_property_number("duration"),
+        paused=mp.get_property_bool("pause"), fps=mp.get_property_number("container-fps"),
+        width=mp.get_property_number("width"), height=mp.get_property_number("height"),
+        subtitle=#sub<=8192 and sub or ""
+    })
+    if not json or #json>65528 then stop_share();return end
+    -- Odd revisions are in progress. Readers verify the same even revision twice.
+    header[0]=header[0]+1
+    header[1]=#json
+    ffi.copy(header+2,json,#json)
+    header[0]=header[0]+1
+end
+function bridge.active() return header~=nil end
+function bridge.audio_active() return header~=nil and audio_session~=nil end
+function bridge.toggle_audio()
+    if not header then return "Önce bu videoyu paylaş" end
+    if audio_session then
+        audio_session,audio_track=nil,nil
+        publish()
+        return "Ses analizi kapatıldı"
+    end
+    audio_track=embedded_audio()
+    if not audio_track then return "Videodaki bir ses parçasını seç" end
+    audio_session=tostring(mp.get_time())
+    publish()
+    return "MCP  ·  Konuşma metni ve ses etiketleri paylaşılabilir"
+end
+function bridge.toggle()
+    if header then stop_share();return "MCP paylaşımı durdu" end
+    local p=mp.get_property("path","")
+    if p=="" or p:find("://",1,true) or not mp.get_property_number("width") then
+        return "Önce yerel bir video aç"
+    end
+    local full=mp.command_native({"normalize-path",p})
+    local drive=full and full:match("^%a:[/\\]")
+    if not drive or kernel.GetDriveTypeW(wide(drive))==4 or not utils.file_info(full) then
+        return "Yalnızca yerel videolar paylaşılabilir"
+    end
+    local name=wide("Local\\Starlit.Akis.Video.v1")
+    kernel.SetLastError(0)
+    mapping=kernel.CreateFileMappingW(ffi.cast("void*",-1),nil,4,0,65536,name)
+    local err=kernel.GetLastError()
+    if mapping==nil then return "MCP bağlantısı açılamadı" end
+    if err==183 then stop_share();return "Başka bir Akış penceresi paylaşılıyor" end
+    header=ffi.cast("uint32_t*",kernel.MapViewOfFile(mapping,2,0,0,65536))
+    if header==nil then stop_share();return "MCP bağlantısı açılamadı" end
+    source,fullpath,session=p,full,tostring(pid).."-"..tostring(mp.get_time())
+    publish()
+    if not header then return "Video bilgileri okunamadı" end
+    timer=mp.add_periodic_timer(.2,publish)
+    return "MCP açık  ·  Bu videonun kareleri ve altyazısı paylaşılabilir"
+end
+mp.register_event("start-file",stop_share)
+mp.register_event("end-file",stop_share)
+mp.register_event("shutdown",stop_share)
+
+return {mcp=bridge,begin=drag_start,move=drag_to,held=function()return user.GetAsyncKeyState(1)<0 end}

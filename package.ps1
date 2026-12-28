@@ -206,11 +206,20 @@ Assert-Success 'candle'
 Assert-Success 'light'
 if ($signing) { Invoke-AkisSignature $msi }
 [System.IO.Compression.ZipFile]::CreateFromDirectory($payload,$zip,[System.IO.Compression.CompressionLevel]::Optimal,$true)
-$hashes = foreach ($artifact in $msi,$zip) {
+# Keep the MCP add-on separate so 0.4.x updaters still accept the exact player manifest.
+$addon = Join-Path $build 'Starlit-Akis-MCP'
+$addonZip = "$addon.zip"
+New-Item -ItemType Directory -Path $addon | Out-Null
+foreach ($file in 'akis_mcp.py','audio_worker.py','setup_audio.py','test_mcp.py','README.md','Codex-Bagla.cmd','Ses-Kur.cmd') {
+    Copy-Item -LiteralPath "mcp\$file" -Destination $addon
+}
+Copy-Item -LiteralPath 'LICENSE','THIRD-PARTY.md' -Destination $addon
+[System.IO.Compression.ZipFile]::CreateFromDirectory($addon,$addonZip,[System.IO.Compression.CompressionLevel]::Optimal,$true)
+$hashes = foreach ($artifact in $msi,$zip,$addonZip) {
     $hash = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $(Split-Path -Leaf $artifact)"
 }
 $hashes | Set-Content -LiteralPath "$build\SHA256SUMS.txt" -Encoding ascii
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
-Copy-Item -LiteralPath $msi,$zip,"$build\SHA256SUMS.txt" -Destination $dist -Force
+Copy-Item -LiteralPath $msi,$zip,$addonZip,"$build\SHA256SUMS.txt" -Destination $dist -Force
 $hashes

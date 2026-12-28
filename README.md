@@ -5,6 +5,7 @@
   <p>
     <a href="https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Setup-x64.msi"><img alt="Windows x64 için kur" src="https://img.shields.io/badge/Windows_x64-Kurulum_%E2%86%93-ffb1bf?style=for-the-badge&amp;labelColor=252b32"></a>
     <a href="https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Portable-x64.zip"><img alt="Taşınabilir ZIP indir" src="https://img.shields.io/badge/Ta%C5%9F%C4%B1nabilir_ZIP-%E2%86%93-ccdfeb?style=for-the-badge&amp;labelColor=252b32"></a>
+    <a href="https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip"><img alt="MCP eklentisini indir" src="https://img.shields.io/badge/Yapay_zek%C3%A2-MCP_ZIP_%E2%86%93-c5d5ff?style=for-the-badge&amp;labelColor=252b32"></a>
   </p>
   <p>
     <a href="https://github.com/hfatih/Starlit-Akis/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/hfatih/Starlit-Akis?label=s%C3%BCr%C3%BCm&amp;style=flat-square&amp;color=bd506e"></a>
@@ -16,7 +17,19 @@
   <img src="docs/home.png" width="920" alt="Akış ana ekranı, Video aç düğmesi ve son izlenen dosya">
 </div>
 
-## [0.4.3’te yeni](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.4.3) · Dosya ve görev çubuğu simgeleri
+## [0.5.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.5.0) · İzlediğin videoyu Codex ile incele
+
+“Bu karede ne yazıyor?”, “İlk 20 saniyede ne söyleniyor?” veya “Araç sesi ne zaman başlıyor?” diye sor. Akış, açık videonun istediğin bölümünü oynatma konumunu değiştirmeden inceler.
+
+| İstek | Akış’ın sağladığı bilgi |
+| --- | --- |
+| Görüntüyü incele | Oynatma konumu, FPS, görünür metin altyazısı, tek kare veya bir aralıktan 2–6 kare |
+| Konuşmayı yazıya dök | Whisper Small ile dil ve zaman damgalı metin |
+| Ortam seslerini bul | YAMNet ile olası ses türleri, zaman aralığı ve model puanı |
+
+[**MCP eklentisini indir**](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) · [Kurulum ve izinler](#yapay-zekâyla-video-inceleme) · [Beş aracın teknik rehberi](mcp/README.md)
+
+### Windows dosya simgeleri
 
 <img align="right" src="docs/video-icon.png" width="84" height="84" alt="Beyaz dosyanın ortasında Akış logosu">
 
@@ -24,7 +37,7 @@ Akış’la açılan videoların dosya simgesinde pembe yıldızlı logo artık 
 
 Görev çubuğunda açık pencereler **Starlit Akış** adı ve yıldızlı uygulama simgesiyle gruplanır. Eski bir mpv kısayolunu elle sabitlediysen onu kaldırıp çalışan Akış’ı yeniden sabitleyebilirsin.
 
-**0.4.2 kullanıyorsan** diğer Akış pencerelerini kapat ve **Ayarlar → Güncellemeler → Güncelle ve yeniden aç** seçeneğini kullan.
+**0.4.2 veya 0.4.3 kullanıyorsan** diğer Akış pencerelerini kapat ve **Ayarlar → Güncellemeler → Güncelle ve yeniden aç** seçeneğini kullan.
 
 ### Tek tıkla güncelleme
 
@@ -42,7 +55,7 @@ Akış açıldıktan beş saniye sonra ve açık kaldığı sürece altı saatte
 
 **Taşınabilir kullanım** için [ZIP arşivinin](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Portable-x64.zip) tamamını yazılabilir bir klasöre çıkar ve `Akis.exe` dosyasını çalıştır. Oynatıcıyı başka bir yere taşırken klasörü bir arada tut.
 
-**0.4.1 veya daha eski sürümlerden geçiş** için 0.4.3’ü bir kez elle kurman gerekir. Önce Akış’ı kapat. Kurulu sürümde yeni MSI’ı çalıştır. Taşınabilir sürümde ZIP içindeki `Starlit-Akis` klasörünün içeriğini mevcut `Akis.exe` dosyasının yanına çıkar. Yer imlerini ve izleme konumlarını korumak için mevcut `portable_config` klasörünü silme.
+**0.4.1 veya daha eski sürümlerden geçiş** için 0.5.0’ı bir kez elle kurman gerekir. Önce Akış’ı kapat. Kurulu sürümde yeni MSI’ı çalıştır. Taşınabilir sürümde ZIP içindeki `Starlit-Akis` klasörünün içeriğini mevcut `Akis.exe` dosyasının yanına çıkar. Yer imlerini ve izleme konumlarını korumak için mevcut `portable_config` klasörünü silme.
 
 > Dosyalar kod imzası taşımıyor. Windows yayıncıyı doğrulayamayabilir. İndirdiğin paketin bütünlüğünü [SHA256SUMS.txt](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt) ile kontrol edebilirsin.
 
@@ -127,6 +140,17 @@ Sağ tıkla **Ayarlar** menüsünü aç. **Görüntü → Kadraj** ile videoyu s
 
 </details>
 
+## Yapay zekâyla video inceleme
+
+1. [MCP ZIP](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) dosyasını kalıcı bir klasöre çıkar. Codex CLI ve Windows Python başlatıcısı kurulu olmalı. Python 3.13 x64 hem görüntü hem ses için uygundur.
+2. **Codex-Bagla.cmd** dosyasını çalıştır. Taşınabilir sürüm için Akış klasöründeki `mpv.exe` dosyasını bu komutun üzerine sürükle. Codex’i yeniden başlat.
+3. Konuşma ve ortam sesi için **Ses-Kur.cmd** dosyasını bir kez çalıştır. Ayrı bir Python ortamı ile yaklaşık 500 MB model verisi kurulur. Yalnızca görüntü istiyorsan bu adımı atla.
+4. Video açıkken **Ctrl+Alt+M** ile paylaşımı başlat. **Ayarlar → Yapay zekâ · MCP → Ses analizine izin ver** ile sesi ayrıca aç. Tekrar **Ctrl+Alt+M** ile paylaşımı durdur.
+
+Ses araçları seçili gömülü parçanın her istekte 1–30 saniyesini inceler. Mikrofonu kullanmaz. Ham ses bilgisayarda kalır. Bağlı istemci seçilen kareleri, altyazıyı, konuşma metnini ve ses etiketlerini modele gönderebilir. Video değişince paylaşım kapanır. Otomatik döküm ve ses tahminleri hatalı olabilir.
+
+MCP paketi ayrıca güncellenir. [Diğer istemciler, güncelleme ve kaldırma](mcp/README.md) için bağlantı rehberine bak.
+
 ## Nasıl çalışıyor?
 
 - **[Rust başlatıcı](src/main.rs)** yerel Windows dosya seçicisini açar. Dosya yollarını ayrı argümanlar olarak aynı klasördeki mpv işlemine iletir.
@@ -159,7 +183,7 @@ cd Starlit-Akis
 pwsh -File .\package.ps1
 ```
 
-[Derleme betiği](package.ps1) sabitlenmiş mpv ve WiX arşivlerini indirip SHA-256 değerlerini doğrular. Rust başlatıcısını ve Windows için [C# yardımcısını](src/Defaults.cs) derler. Başlatıcı, [dosya türü](installer/GuideTests.cs) ve [güncelleme](installer/UpdateTests.cs) testlerini çalıştırır. Yalnızca paket listesinde yer alan dosyaları dağıtıma ekler. MSI, ZIP ve dosya özetleri `dist/` dizinine yazılır.
+[Derleme betiği](package.ps1) sabitlenmiş mpv ve WiX arşivlerini indirip SHA-256 değerlerini doğrular. Rust başlatıcısını ve Windows için [C# yardımcısını](src/Defaults.cs) derler. Başlatıcı, [dosya türü](installer/GuideTests.cs) ve [güncelleme](installer/UpdateTests.cs) testlerini çalıştırır. Yalnızca paket listesinde yer alan dosyaları dağıtıma ekler. MSI, taşınabilir ZIP, MCP ZIP ve dosya özetleri `dist/` dizinine yazılır.
 
 ## Lisans ve katkı
 

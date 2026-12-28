@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""One-time optional local model installation. No access to media or MCP settings."""
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+import venv
+
+ROOT = Path(os.environ["LOCALAPPDATA"]) / "Starlit-Akis-MCP" / "audio-v1"
+MODELS = {
+    "small": ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120", {
+        "model.bin": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+        "config.json": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828",
+        "tokenizer.json": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
+        "vocabulary.txt": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913",
+    }),
+    "yam": ("zeropointnine/yamnet-onnx", "ac2ca3bd45d12ec1f19f1144205ea529b4e9dedf", {
+        "yamnet.onnx": "1510041dce24a2e9e84ec546807ac408ae496da6d1ed41bc3ccba649623f8e19",
+        "yamnet_class_map.csv": "cdf24d193e196d9e95912a2667051ae203e92a2ba09449218ccb40ef787c6df2",
+    }),
+}
+
+
+def verified(path, digest):
+    if not path.is_file():
+        return False
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest() == digest
+
+
+def install():
+    if not (3, 11) <= sys.version_info[:2] <= (3, 13) or sys.maxsize <= 2**32:
+        sys.exit("Ses kurulumu için Python 3.11–3.13 x64 gerekir.")
+    env = ROOT / "venv"
+    python = env / "Scripts/python.exe"
+    if not python.exists():
+        venv.create(env, with_pip=True)
+    subprocess.run([python, "-I", "-B", "-m", "pip", "install", "--disable-pip-version-check",
+                    "--only-binary=:all:", "faster-whisper==1.2.1", "onnxruntime==1.23.2",
+                    "numpy==2.3.5"], check=True)
+    for name, (repo, revision, files) in MODELS.items():
+        folder = ROOT / name
+        folder.mkdir(exist_ok=True)
+        for filename, digest in files.items():
+            dst = folder / filename
+            if not verified(dst, digest):
+                print(f"İndiriliyor: {repo}/{filename}", flush=True)
+                url = f"https://huggingface.co/{repo}/resolve/{revision}/{filename}"
+                with tempfile.TemporaryDirectory(dir=folder) as staging:
+                    temp = Path(staging) / filename
+                    with urllib.request.urlopen(url, timeout=180) as response, temp.open("wb") as out:
+                        shutil.copyfileobj(response, out, 1024 * 1024)
+                    if not verified(temp, digest):
+                        sys.exit(f"SHA-256 eşleşmedi: {filename}")
+                    temp.replace(dst)
+            print(f"SHA-256 OK: {filename}")
+    subprocess.run([python, "-I", "-B", "-c", "import faster_whisper, onnxruntime, numpy"], check=True)
+    print("Akış ses modelleri hazır. Akış > Ayarlar > Yapay zekâ > Ses analizine izin ver.")
+
+
+if __name__ == "__main__":
+    install()

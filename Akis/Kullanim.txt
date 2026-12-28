@@ -1,4 +1,4 @@
-AKIŞ  0.4.3    ·    Windows x64
+AKIŞ  0.5.0    ·    Windows x64
 
 Masaüstündeki Akış kısayolunu aç. Video aç düğmesiyle bir dosya seç,
 pencereye sürükle veya Son izlenen kartına bas.
@@ -105,6 +105,21 @@ Yer imleri videonun dosya yoluna bağlıdır. Yıldızla eklediğin imler zaman
 o ana git. Kalem işareti adı değiştirir, çöp kutusu yalnızca o imi siler.
 İmler portable_config/yer-imleri.json dosyasında saklanır.
 PNG görüntüleri portable_config/Kareler içine kaydedilir.
+
+YAPAY ZEKÂ İLE VİDEO İNCELEME
+
+MCP bağlantısı ayrı kurulur. Ayarlar → Yapay zekâ · MCP menüsünden
+veya Ctrl + Alt + M ile bu videonun paylaşımını açıp kapatabilirsin.
+Bağlı model, videonun herhangi bir anından kareleri ve o an görünen
+metin altyazısını isteyebilir. Başka videoya geçince paylaşım kapanır.
+Üstteki MCP düğmesine tıklayarak da paylaşımı durdurabilirsin.
+
+Konuşma ve ses analizi için GitHub Releases sayfasından MCP paketini indir.
+Ses-Kur.cmd ile modelleri kur. Paylaşım açıkken aynı menüde “Ses analizine
+izin ver” seçeneğini aç. Model en fazla 30 saniyelik kesitlerin konuşma
+metnini ve olası ses etiketlerini alabilir. Ham ses bilgisayarda kalır.
+Bağlı istemci metni ve etiketleri buluta iletebilir. Sonuçlar hatalı
+olabilir. Başka bir ses parçası seçince ses iznini tekrar açman gerekir.
 
 GÖRÜNÜM
 

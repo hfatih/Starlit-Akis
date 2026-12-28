@@ -336,9 +336,21 @@ local function silk()
     canvas=before
     canvas:append(backdrop.ass)
 end
--- The check runs outside mpv and never touches the playing file.
 local wake,refresh
-local update={version="0.4.3",state="idle"}
+local function sharing() return win and win.mcp and win.mcp.active() end
+local function share_video()
+    mp.osd_message(win and win.mcp and win.mcp.toggle() or "MCP kullanılamıyor",3)
+    wake()
+end
+mp.register_script_message("mcp",share_video)
+local function audio_sharing() return sharing() and win.mcp.audio_active() end
+local function share_audio()
+    mp.osd_message(sharing() and win.mcp.toggle_audio() or "Önce bu videoyu paylaş",3)
+    wake()
+end
+mp.register_script_message("mcp-audio",share_audio)
+-- The check runs outside mpv and never touches the playing file.
+local update={version="0.5.0",state="idle"}
 local function poll_update(manual)
     if update.busy or (not manual and not pref("updates")) then return end
     update.busy=true
@@ -499,7 +511,13 @@ local function header()
     tool("back-home",19*u,"homeback","Ana ekran",home_screen)
     mark(43*u,7*u,20*u)
     text(70*u,17*u,"Akış",17*u,white,4,"Segoe UI Semibold")
-    update_banner(u)
+    if sharing() then
+        local over=add("share-stop",114*u,5*u,80*u,24*u,share_video,"Paylaşımı durdur  ·  Ctrl+Alt+M")
+        rect(114*u,5*u,80*u,24*u,12*u,accent,over and 0 or 18)
+        text(154*u,17*u,audio_sharing() and "MCP + ses" or "MCP açık",14*u,ink,5,"Segoe UI Semibold")
+    else
+        update_banner(u)
+    end
     local xr=W-134*u
     tool("open",xr,"folder","Video aç",function()message("ac")end)
     tool("pin",xr-36*u,"pin","Üstte tut",function() command("cycle","ontop") end,flag("ontop"))
@@ -717,7 +735,7 @@ local function set_tone(i)
     end
 end
 local headings={
-    updates="Güncellemeler",
+    updates="Güncellemeler",mcp="Yapay zekâ · MCP",
     tone="Ses profili",settings="Ayarlar",eq="Ekolayzer",marks="Yer imleri",chapters="Bölümler",media="Medya bilgileri",speed="Oynatma hızı",mod="Görüntü profili",cozum="Video çözme",
     bellek="Ön bellek",tracks="Ses ve altyazı",look="Görünüm",color="Vurgu rengi",
     glass="Panel dokusu",scale="Arayüz boyutu",delay="Denetimleri gizle",
@@ -782,9 +800,18 @@ local function rows_for(name)
         nav("engine","perf",current("mod"))
         nav("look","brush")
         nav("media","info")
+        nav("mcp","chip",sharing() and "Açık" or "Kapalı")
         row("Videoları Akış’la aç",nil,once(function()
             command("script-message-to","osc","varsayilan")
         end),"gear")
+    elseif name=="mcp" then
+        toggle("Bu videoyu paylaş",sharing(),share_video)
+        toggle("Ses analizine izin ver",audio_sharing(),share_audio)
+        row("Model kare ve altyazı alır.")
+        row("Ses açıksa konuşma metni")
+        row("ve ses etiketleri de iletilir.")
+        row("Video değişince kapanır.")
+        row("Kısayol","Ctrl+Alt+M")
     elseif name=="updates" then
         row("Yüklü sürüm",update.version)
         if update.available then
@@ -1186,7 +1213,17 @@ local function render()
     local visible=idle or sheet or pressed or drag or (active>0 and (over_bar or now()-active<pref("delay")))
     controls,hint={},nil
     if not visible then
-        if overlay.data~="" then overlay:remove();overlay.data="" end
+        if sharing() then
+            local u=toolbar
+            canvas=assdraw.ass_new()
+            rect(12*u,10*u,55*u,22*u,11*u,"15151A",65)
+            rect(20*u,18*u,6*u,6*u,3*u,accent)
+            text(43*u,21*u,audio_sharing() and "MCP+" or "MCP",12*u,white,5,"Segoe UI Semibold")
+            if overlay.data~=canvas.text or overlay.res_x~=W or overlay.res_y~=H then
+                overlay.res_x,overlay.res_y,overlay.data=W,H,canvas.text
+                overlay:update()
+            end
+        elseif overlay.data~="" then overlay:remove();overlay.data="" end
         clear_marks()
         lens(false)
         return

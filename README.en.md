@@ -2,11 +2,15 @@
   <img src="Akis.png" width="80" alt="Starlit Akış">
   <h1>Starlit Akış</h1>
   <p>A Windows video player with a Turkish interface, built for long recordings and frame-by-frame review.</p>
-  <p><a href="https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Setup-x64.msi"><strong>Install for Windows x64</strong></a> · <a href="https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Portable-x64.zip">Portable ZIP</a> · <a href="README.md">Türkçe</a></p>
+  <p><a href="https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Setup-x64.msi"><strong>Install for Windows x64</strong></a> · <a href="https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Portable-x64.zip">Portable ZIP</a> · <a href="https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip">MCP add-on</a> · <a href="README.md">Türkçe</a></p>
   <img src="docs/playback.png" width="920" alt="Playing a frame counter test clip with speed controls visible">
 </div>
 
-## [What’s new in 0.4.3](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.4.3) · File and taskbar icons
+## [0.5.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.5.0) · Ask about the video you’re watching
+
+Inspect a frame, sample up to six moments, read the current subtitle, transcribe speech with Whisper Small or find likely sounds with YAMNet. The optional [MCP add-on](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) works with Codex and other stdio clients. Playback stays where you left it.
+
+### File and taskbar icons
 
 <img align="right" src="docs/video-icon.png" width="84" height="84" alt="Akış logo centered on a white document">
 
@@ -14,7 +18,7 @@ Videos associated with Akış now use a document icon with the pink star logo in
 
 Windows groups player windows under **Starlit Akış** with its own star icon. If you pinned mpv manually, unpin that shortcut and pin the running Akış window.
 
-**Using 0.4.2?** Close other Akış windows and select **Ayarlar → Güncellemeler → Güncelle ve yeniden aç**.
+**Using 0.4.2 or 0.4.3?** Close other Akış windows and select **Ayarlar → Güncellemeler → Güncelle ve yeniden aç**.
 
 ### One-click updates
 
@@ -30,7 +34,7 @@ Checks send no media paths or preferences. Local playback also works offline.
 
 On Windows 10 or 11 x64, run the per-user MSI or extract the full ZIP to a writable folder and launch `Akis.exe`. The playback engine is included. The files are unsigned. You can compare the SHA-256 hash of your download with [the published checksums](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt).
 
-**Upgrading from 0.4.1 or earlier** · Install 0.4.3 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
+**Upgrading from 0.4.1 or earlier** · Install 0.5.0 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
 
 <a id="windows"></a>
 ## Set Akış as your default player
@@ -69,6 +73,17 @@ Drop a file into the window. Press **F** for fullscreen or drag the picture to a
 | F2 | Show source FPS, refresh rate, decoder and frame drops |
 | F3, F4, F5 | Automatic, performance, quality |
 | Ctrl + Q | Save position and quit |
+
+## Inspect video with an AI assistant
+
+1. Extract the [MCP add-on](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) to a permanent folder. Install Codex CLI, Python 3.13 x64 and the Windows Python launcher.
+2. Run **Codex-Bagla.cmd**. For portable installations, drop the player’s `mpv.exe` onto that file. Restart Codex.
+3. For optional audio support, run **Ses-Kur.cmd**. It installs a dedicated Python environment plus about 500 MB of SHA-256 verified model data. Inference runs locally on the CPU.
+4. Open a video and press **Ctrl+Alt+M**. Grant audio access separately under **Ayarlar → Yapay zekâ · MCP → Ses analizine izin ver**. Press the shortcut again to stop sharing.
+
+Try “Transcribe the first 20 seconds, then tell me when the car engine is audible.” Each audio request covers 1–30 seconds of the selected embedded track. The audio tools return text, labels and timestamps. Raw audio stays on the computer. No microphone is used. The connected client can send frames, subtitles, transcripts and labels to your model provider. Recognition can be inaccurate.
+
+Changing videos revokes access. Changing audio tracks resets audio permission. Update the add-on separately by replacing its files. To remove it, run `codex mcp remove akis` and remove the add-on folder and, optionally, `%LOCALAPPDATA%\Starlit-Akis-MCP\audio-v1`. See the [tool reference](mcp/README.md) for the stdio configuration.
 
 ## Under the hood
 
