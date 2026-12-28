@@ -17,7 +17,9 @@
   <img src="docs/home.png" width="920" alt="Akış ana ekranı, Video aç düğmesi ve son izlenen dosya">
 </div>
 
-## [0.8.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.8.0) · İki ses üst üste gelince ne duyuluyor?
+## [0.9.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.9.0) · Konuşan karakteri ve üst üste binen sesleri incele
+
+**MCP artık oynatıcıyla güncellenir.** 0.9.0 bağlantısını bir kez kurduktan sonra **Güncelle ve yeniden aç** ile hem oynatıcıyı hem analiz sunucusunu yenilersin. Codex’teki kayıt, kişisel ayarlar, yer imleri, izleme konumları ve indirilen modeller korunur. Çalışan taramayı güncellemeden önce bitir. Yeni oturumda videoyu yeniden paylaş.
 
 > $akis-video Videoyu baştan sona izle. Konuşanları numaralandır, her konuşmayı o sırada ekranda olanlarla eşleştir. Emin olmadığın yerleri belirt.
 
@@ -30,7 +32,9 @@ Akış videoyu otomatik bölümlere ayırır. [Codex becerisi](mcp/skills/akis-v
 | Konuşma ve ses | Whisper Small konuşmayı zaman damgalarıyla yazıya döker. YAMNet olası sesleri ve zamanlarını işaretler. |
 | Eksik konuşma | Konuşma algılanan bir aralıkta metin yoksa Akış o bölümü farklı ayarlarla tekrar dinler. Çözülemeyen boşlukların zamanlarını bildirir. |
 | Konuşmacılar | WeSpeaker aynı taramada benzer sesleri numaralandırır. Kısa veya üst üste binen repliklerde numara eksik ya da hatalı olabilir. |
-| Aynı anda iki ses | Stereo kanalların farkında duyulan ek konuşmayı kendi dilinde ve zamanıyla ayrı gösterir. Tek kanallı kayıtlarda bu yöntem çalışmaz. |
+| Aynı anda iki ses | Conv-TasNet, mono kayıtta da iki ses adayını ayırır. Ayrıntılı modda her iki kanalı yazıya döker. Stereo farkını ayrıca kontrol eder. |
+| Ekrandaki karakter | YuNet yüz noktalarını bulur. Akış replik sırasında ağız hareketini izler. Belirgin bir aday varsa kare zamanını ve konumunu döndürür. Dublajda veya oyun animasyonunda yanılabilir. |
+| NVIDIA hızlandırması | İsteğe bağlı **GPU-Kur.cmd** ile Whisper, CUDA kullanır. GPU kullanılamazsa CPU’ya döner. Görüntü, OCR ve ses ayrıştırma CPU’da çalışır. |
 | Altyazı kontrolü | Seçili gömülü metni veya görüntüdeki açık renkli altyazıyı okur. Ayrıntılı taramada ikinci bir ses okuması da destekliyorsa düzeltme önerir. İlk dökümü korur. |
 | MCP bağlantısı | Oynatıcı ve eklenti sürümlerini gösterir. Oynatıcıyı taşıdıysan kendi `mpv.exe` dosyanı `Codex-Bagla.cmd` üzerine bırak. Araç eski ve yeni yolları gösterir, değişiklik için onay ister. |
 | Son kare | Paylaşılan video bittiğinde sonraki dosyaya geçmeden durur. Pencere açıkken son bölümü de inceleyebilirsin. |
@@ -42,7 +46,7 @@ Akış videoyu otomatik bölümlere ayırır. [Codex becerisi](mcp/skills/akis-v
 
 Bir test kaydında ana konuşma kesilmeden sürerken iki aralıkta İngilizce konuşma duyuldu. İki dil için ayrı metin geldi. Bazı sözcükler tarama aralığına göre değişti. Bu nedenle Akış ek konuşmayı tahmin olarak işaretler. [Sonuç alanları ve sınırlar](mcp/README.md#ses-ve-altyazı-karşılaştırması)
 
-**Önceki sürümden geçiş** · Oynatıcıyı güncelledikten sonra [MCP ZIP’ini](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) mevcut eklenti klasörüne çıkar. **Ses-Kur.cmd** dosyasını tekrar çalıştır, beceriyi güncelle ve Codex’i yeniden başlat. Mevcut modeller doğrulanır. 0.7.0’dan geçerken yaklaşık 8 MB’lık Latin harfleri için OCR modeli eklenir. [Kurulum ve izinler](#yapay-zekâyla-video-inceleme) · [Yedi MCP aracı](mcp/README.md)
+**0.8.0’dan geçiş** · Akış’ı güncelle ve [MCP ZIP’ini](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) mevcut eklenti klasörüne bir kez çıkar. **Ses-Kur.cmd** eksik iki modeli ekler (yaklaşık 20 MB). Beceriyi yenileyip Codex’i yeniden başlat. Sonraki sürümlerde sunucu kodu doğrudan oynatıcıdan yüklenir. Yeni modeller, Python bağımlılıkları ve beceri dosyası ayrı yönetilir. [Kurulum ve izinler](#yapay-zekâyla-video-inceleme) · [Yedi MCP aracı](mcp/README.md)
 
 ### Windows dosya simgeleri
 
@@ -70,7 +74,7 @@ Akış açıldıktan beş saniye sonra ve açık kaldığı sürece altı saatte
 
 **Taşınabilir kullanım** için [ZIP arşivinin](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Portable-x64.zip) tamamını yazılabilir bir klasöre çıkar ve `Akis.exe` dosyasını çalıştır. Oynatıcıyı başka bir yere taşırken klasörü bir arada tut.
 
-**0.4.1 veya daha eski sürümlerden geçiş** için 0.8.0’ı bir kez elle kurman gerekir. Önce Akış’ı kapat. Kurulu sürümde yeni MSI’ı çalıştır. Taşınabilir sürümde ZIP içindeki `Starlit-Akis` klasörünün içeriğini mevcut `Akis.exe` dosyasının yanına çıkar. Yer imlerini ve izleme konumlarını korumak için mevcut `portable_config` klasörünü silme.
+**0.4.1 veya daha eski sürümlerden geçiş** için 0.9.0’ı bir kez elle kurman gerekir. Önce Akış’ı kapat. Kurulu sürümde yeni MSI’ı çalıştır. Taşınabilir sürümde ZIP içindeki `Starlit-Akis` klasörünün içeriğini mevcut `Akis.exe` dosyasının yanına çıkar. Yer imlerini ve izleme konumlarını korumak için mevcut `portable_config` klasörünü silme.
 
 > Dosyalar kod imzası taşımıyor. Windows yayıncıyı doğrulayamayabilir. İndirdiğin paketin bütünlüğünü [SHA256SUMS.txt](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt) ile kontrol edebilirsin.
 
@@ -159,7 +163,7 @@ Sağ tıkla **Ayarlar** menüsünü aç. **Görüntü → Kadraj** ile videoyu s
 
 1. [MCP ZIP](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) dosyasını kalıcı bir klasöre çıkar. Codex CLI, Windows Python başlatıcısı ve Python 3.13 x64 bu kurulum için uygundur.
 2. **Codex-Bagla.cmd** dosyasını çalıştır. Taşınabilir Akış kullanıyorsan kendi `mpv.exe` dosyasını bu komut dosyasının üzerine sürükle. Aynı konumdaki mevcut bağlantıyı yeniden kurman gerekmez.
-3. **Ses-Kur.cmd** ile tam tarama için gereken Python ortamını kur veya güncelle. İlk kurulum yaklaşık 500 MB model verisi ve ek bağımlılıklar indirir. Tek kare, altyazı veya kısa görsel önizleme için bu adımı atlayabilirsin.
+3. **Ses-Kur.cmd** ile tam tarama için gereken Python ortamını kur veya güncelle. İlk kurulum yaklaşık 520 MB model verisi ve ek bağımlılıklar indirir. Tek kare, altyazı veya kısa görsel önizleme için bu adımı atlayabilirsin. NVIDIA hızlandırması istersen **GPU-Kur.cmd** yaklaşık 1,3 GB ek paket indirir.
 4. ZIP içindeki `skills\akis-video` klasörünü `%USERPROFILE%\.codex\skills\` içine kopyala. Özel bir `CODEX_HOME` kullanıyorsan onun `skills` klasörünü seç. Codex’i yeniden başlat.
 5. Akış’ta video açıkken **Ctrl+Alt+M** ile paylaşımı başlat. Konuşma ve ortam sesleri için **Ayarlar → Yapay zekâ · MCP → Ses analizine izin ver** seçeneğini aç. Aynı kısayolla paylaşımı durdur.
 

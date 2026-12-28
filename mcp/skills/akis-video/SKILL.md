@@ -23,6 +23,8 @@ description: Akış’ta açık ve paylaşılan videoyu Codex ile izle. “Akı�
 ## Üst üste konuşma ve altyazı
 
 - İki izin açıksa karşılaştırma için `mode="all"` ve `detail="high"` iste. `mcp_version` ve `player_version` alanlarını kontrol et. Eski istemci süreçlerinde sürüm alanları olmayabilir. Etkin paylaşımı yeni bağlantıda yeniden kontrol et. İzinleri kendin açma.
+- `voice_pairs` içindeki iki metin yalnız o zaman aralığındaki tahminlerdir. Sırayı kalıcı bir konuşmacıya bağlama. Aynı sözü `overlaps` ile iki kez sayma. Ayrıştırma durumunu ve eksik modelleri kontrol et.
+- `visual_speaker` ağız hareketi adayıdır. `at` anındaki kareyi ve çevresini incele. `box` sol, üst, genişlik, yüksekliği 0–1 ölçeğinde verir. İz ve ses numaraları farklıdır. Ekran dışında konuşma, oyun animasyonu ve dublajda eşleşmeyi kesinleştirme.
 - Her sayfadaki `overlaps` kayıtlarını ana metinden ayrı incele. Stereo farkı aynı anda duyulan ek sesin tahminidir. `language`, `start`, `end` ve belirsizliği belirt. Boş sonuç veya mono kayıt birden fazla ses olmadığını kanıtlamaz. Bir kişiye bağlamak için bağımsız kanıt gerekir.
 - `caption_source` ve `caption_checks` içindeki ses ve altyazı okumalarını karşılaştır. `partial` ve `different` uyuşmazlıklarını, `suggestions` içindeki olası düzeltmeleri kaynaklarını ayırarak bildir. OCR ve ikinci ses okuması da yanılabilir. Son parçada `near_audio_end` varsa sesin kesilmiş olabileceğini kontrol et. Şüpheli sözcükleri kesin alıntı yapma.
 

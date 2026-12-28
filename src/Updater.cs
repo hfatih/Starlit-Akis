@@ -114,10 +114,19 @@ internal static class Updater
     internal static void Cleanup(string home, string temp)
     {
         if (!String.Equals(Path.GetDirectoryName(temp), home, StringComparison.OrdinalIgnoreCase) ||
-            !Path.GetFileName(temp).StartsWith(".akis-update-", StringComparison.Ordinal) ||
-            !Directory.Exists(temp) || (File.GetAttributes(temp) & FileAttributes.ReparsePoint) != 0) return;
-        if (ContainsLinks(temp)) return;
-        Directory.Delete(temp, true);
+            !Path.GetFileName(temp).StartsWith(".akis-update-", StringComparison.Ordinal)) return;
+        // Windows can leave recently closed files pending deletion for a moment.
+        for (int attempt = 0; ; attempt++)
+        {
+            if (!Directory.Exists(temp) || (File.GetAttributes(temp) & FileAttributes.ReparsePoint) != 0 ||
+                ContainsLinks(temp)) return;
+            try { Directory.Delete(temp, true); return; }
+            catch (IOException)
+            {
+                if (attempt >= 4) throw;
+                Thread.Sleep(75 << attempt);
+            }
+        }
     }
 
     private static int Worker(Version version, Process player, bool resume, EventWaitHandle ready)
@@ -189,6 +198,18 @@ internal static class Updater
         try
         {
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+            // The stable stdio loader reads only the runtime carried by this
+            // release. No network request or write to the player's directory.
+            if (args.Length == 1 && args[0] == "--mcp-bundle")
+            {
+                using (var bundle = Assembly.GetExecutingAssembly().GetManifestResourceStream("mcp.zip"))
+                using (var output = Console.OpenStandardOutput())
+                {
+                    if (bundle == null) return 3;
+                    bundle.CopyTo(output);
+                }
+                return 0;
+            }
             if (args.Length == 1 && args[0] == "--check")
             {
                 ClearOldWorkers();

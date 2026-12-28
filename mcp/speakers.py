@@ -82,8 +82,22 @@ class Speakers:
                     # over every other known voice, even after a turn change.
                     scores = sorted(((float(vector @ c), i + 1) for i, c in
                                      enumerate(self.centers)), reverse=True)
-                    if scores and scores[0][0] >= .45 and (
-                            len(scores) == 1 or scores[0][0] - scores[1][0] >= .14):
+                    if not scores:
+                        continue
+                    best, ident = scores[0]
+                    margin = best - scores[1][0] if len(scores) > 1 else 0
+                    certain = best >= .45 and (len(scores) == 1 or margin >= .14)
+                    if not certain and best >= .36 and margin >= .20:
+                        # Decoder word boundaries drift on short replies. Confirm
+                        # the winner using a second, slightly wider sample.
+                        pad = int(.06 * RATE)
+                        wider = samples[max(0, left-pad):right+pad]
+                        if len(wider) > len(clip):
+                            other = embedding(wider)
+                            check = [float(other @ c) for c in self.centers]
+                            winner = check.pop(ident - 1)
+                            certain = winner >= .30 and winner - max(check) >= .15
+                    if certain:
                         row["speaker"] = scores[0][1]
                         row["speaker_basis"] = "short_voice_match"
                 else:

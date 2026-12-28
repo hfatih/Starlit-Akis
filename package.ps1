@@ -124,9 +124,16 @@ $updateFiles = foreach ($directory in $manifest.Keys) {
 $updateFiles | Sort-Object | Set-Content "$build\payload.txt" -Encoding ascii
 $updateSource = Join-Path $build 'Updater.cs'
 (Get-Content -LiteralPath 'src\Updater.cs' -Raw).Replace('AKIS_VERSION',$version) | Set-Content -LiteralPath $updateSource -Encoding utf8
+# The portable manifest stays compatible with older updaters. The matching
+# MCP runtime is included in the same verified MSI and portable ZIP as the player.
+$runtime = Join-Path $build 'mcp-runtime'
+$modules = 'server.py','audio_worker.py','video_worker.py','speakers.py','captions.py','backend.py','separate.py','motion.py'
+New-Item -ItemType Directory -Path $runtime | Out-Null
+foreach ($file in $modules) { Copy-Item -LiteralPath "mcp\$file" -Destination $runtime }
+[System.IO.Compression.ZipFile]::CreateFromDirectory($runtime,"$build\mcp.zip",[System.IO.Compression.CompressionLevel]::Optimal,$false)
 $updateArgs = @('/nologo','/warnaserror','/optimize+','/platform:x64','/codepage:65001','/utf8output',
     '/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:System.Web.Extensions.dll',
-    "/resource:$build\payload.txt,files",$updateSource,'src\Release.cs','src\Install.cs')
+    "/resource:$build\payload.txt,files","/resource:$build\mcp.zip,mcp.zip",$updateSource,'src\Release.cs','src\Install.cs')
 foreach ($name in 'mpv.conf','input.conf','menu.conf') {
     $updateArgs += "/resource:Akis\portable_config\$name,$name"
 }
@@ -210,7 +217,7 @@ if ($signing) { Invoke-AkisSignature $msi }
 $addon = Join-Path $build 'Starlit-Akis-MCP'
 $addonZip = "$addon.zip"
 New-Item -ItemType Directory -Path $addon | Out-Null
-foreach ($file in 'akis_mcp.py','audio_worker.py','captions.py','codex_link.py','speakers.py','test_analysis.py','video_worker.py','setup_audio.py','test_mcp.py','README.md','Codex-Bagla.cmd','Ses-Kur.cmd') {
+foreach ($file in ($modules + @('akis_mcp.py','codex_link.py','test_analysis.py','setup_audio.py','test_mcp.py','README.md','Codex-Bagla.cmd','Ses-Kur.cmd','GPU-Kur.cmd'))) {
     Copy-Item -LiteralPath "mcp\$file" -Destination $addon
 }
 $skill = Join-Path $addon 'skills\akis-video'

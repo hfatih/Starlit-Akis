@@ -17,16 +17,16 @@ RATE = 16000
 THREADS = min(4, max(1, (os.cpu_count() or 2) // 2))
 
 
-@lru_cache(maxsize=1)
-def speech_model():
-    from faster_whisper import WhisperModel
+backend = runpy.run_path(str(Path(__file__).with_name("backend.py")))
+separate = runpy.run_path(str(Path(__file__).with_name("separate.py")))
 
-    return WhisperModel(str(ROOT / "small"), device="cpu", compute_type="int8",
-                         cpu_threads=THREADS, local_files_only=True)
+
+def transcribe(*args, **kwargs):
+    return backend["transcribe"](*args, **kwargs)
 
 
 def recognize(samples, start, language, bounds, retry=False):
-    segments, info = speech_model().transcribe(
+    segments, info = transcribe(
         samples, language=None if language == "auto" else language, beam_size=5 if retry else 3,
         condition_on_previous_text=False, vad_filter=not retry, word_timestamps=True,
         no_speech_threshold=None if retry else .6,
@@ -192,7 +192,7 @@ def side_speech(side, offset, bounds, main):
         return {"separation": "no_side_signal", "overlaps": []}
     for a, b in side_intervals(signal):
         piece = signal[round(a * RATE):round(b * RATE)]
-        segments, info = speech_model().transcribe(
+        segments, info = transcribe(
             piece, language=None, beam_size=5, condition_on_previous_text=False,
             word_timestamps=True, temperature=0, no_speech_threshold=None, vad_filter=False)
         for seg in segments:
@@ -249,6 +249,9 @@ def main():
             for row in result["overlaps"]:
                 row.pop("_words", None)
     result.update(start=round(start, 3), end=round(start + len(samples) / RATE, 3))
+    if channels == 2 and not result.get("silence"):
+        result.update(separate["analyze"](samples, start, transcribe, sounds_model))
+        result.update(backend["stats"]())
     mark_tail(result, result["end"])
     print(json.dumps(result, ensure_ascii=True, allow_nan=False))
 

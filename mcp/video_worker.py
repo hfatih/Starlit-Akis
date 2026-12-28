@@ -17,6 +17,7 @@ import numpy as np
 os.environ["HF_HUB_OFFLINE"] = "1"
 audio = runpy.run_path(str(Path(__file__).with_name("audio_worker.py")))
 captions = runpy.run_path(str(Path(__file__).with_name("captions.py")))
+Motion = runpy.run_path(str(Path(__file__).with_name("motion.py")))["Motion"]
 RATE = audio["RATE"]
 
 
@@ -40,7 +41,7 @@ def frames(stack, config, kind):
             yield frame.time - origin, frame
 
 
-def video_samples(stack, config, reader):
+def video_samples(stack, config, reader, motion=None):
     next_time = config["start"]
     step = .125 if config["detail"] else 1 / 3
     previous = None
@@ -52,6 +53,8 @@ def video_samples(stack, config, reader):
         next_time += max(1, math.floor((t - next_time) / step) + 1) * step
         if reader:
             reader.sample(t, frame)
+        if motion:
+            motion.sample(t, frame)
         ratio = frame.width / frame.height
         width, height = (384, 216) if ratio >= 1 else (234, 416)
         scale = min(width / frame.width, height / frame.height)
@@ -229,6 +232,10 @@ def audio_pages(stack, config):
                     review, _ = audio["recognize"](clip, before, result["language"] or config["language"],
                                                   (a, b), retry=True)
                     page["_review"] = review
+                if config.get("detail") or config["mode"] == "speech" or not config.get("has_side"):
+                    core = pcm[round((a-left)*RATE):round((b-left)*RATE), 0]
+                    page.update(audio["separate"]["analyze"](core, a, audio["transcribe"], audio["sounds_model"]))
+                page.update(audio["backend"]["stats"]())
             yield page
 
 
@@ -244,7 +251,8 @@ def analyze(stack, config):
                 if selected.codec_context.name in ("subrip", "srt", "ass", "ssa", "mov_text", "webvtt", "text"):
                     stream = captions["subtitles"](media, selected, config["subtitle_delay"], config["start"])
         reader = captions["Captions"](stream)
-    video = video_samples(stack, config, reader) if config["video"] else iter(())
+    motion = Motion() if reader and config["detail"] else None
+    video = video_samples(stack, config, reader, motion) if config["video"] else iter(())
     pages = audio_pages(stack, config) if config["audio"] else None
     upcoming = next(video, None)
     for index in range(config["count"]):
@@ -267,6 +275,8 @@ def analyze(stack, config):
         if reader:
             reader.compare(page)
             captions["cross_check"](page, page.pop("_review", []))
+        if motion:
+            motion.attach(page)
         print(json.dumps(page, allow_nan=False, separators=(",", ":")), flush=True)
 
 

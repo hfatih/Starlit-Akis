@@ -98,8 +98,9 @@ def exercise(folder, proc, server, test_audio, full):
     assert before["paused"] and abs(before["position"] - 2.5) < .1, before
     assert before["subtitle"] == "Akış · Çığ Şölen", before
     assert "path" not in before and "pid" not in before
-    assert before["mcp_version"] == "0.8.0" and not before["at_end"]
+    assert before["mcp_version"] == "0.9.0" and not before["at_end"]
     assert before["player_version"] == before["mcp_version"]
+    assert before["mcp_source"] == "player", before
     assert not before["embedded_subtitle"]  # the temporary SRT must not be opened by the worker
     # A new stdio client can read a currently shared video without inheriting a job.
     with sp.Popen(server.args, cwd=folder, stdin=sp.PIPE, stdout=sp.PIPE, text=True,
@@ -224,6 +225,21 @@ def exercise(folder, proc, server, test_audio, full):
                         if page["index"] + 1 == scan["total"]:
                             print("TAIL", page["segments"][-1].get("near_audio_end", False)
                                   if page["segments"] else None)
+                        assert page["visual_speaker_status"] == "ready"
+                        assert page["separator_status"] == "ready", page.get("separator_status")
+                        assert page["speech_device"] in ("cuda", "cpu")
+                        for pair in page["voice_pairs"]:
+                            assert page["start"] <= pair["start"] < pair["end"] <= page["end"] + .001
+                            assert pair["uncertain"] and len(pair["streams"]) == 2
+                        for row in page["segments"]:
+                            face = row.get("visual_speaker")
+                            if face:
+                                assert face["uncertain"] and row["start"] <= face["at"] <= row["end"]
+                                assert all(0 <= v <= 1 for v in face["box"])
+                        print("FRAMES", cursor, len(page["frame_seconds"]), "audio", page["audio_coverage"])
+                        print("LOCAL", cursor, page["speech_device"], page["voice_pairs"],
+                              [(r["start"], r["visual_speaker"]["track"]) for r in page["segments"]
+                               if r.get("visual_speaker")])
                         print("CHECK", cursor, page["caption_source"], len(page["caption_checks"]),
                               [c.get("suggestions") for c in page["caption_checks"] if c.get("suggestions")],
                               "overlaps", page["overlaps"])
@@ -281,6 +297,7 @@ def run(folder, player, clip, test_audio, full):
     (config / "scripts").mkdir()
     binary = folder / "mpv.exe"
     shutil.copyfile(player, binary)
+    shutil.copyfile(player.with_name("Akis.Update.exe"), folder / "Akis.Update.exe")
     config_source = ROOT / "Akis" / "portable_config"
     if not (config_source / "pencere.lua").is_file():
         config_source = player.parent / "portable_config"

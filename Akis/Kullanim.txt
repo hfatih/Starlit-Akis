@@ -1,4 +1,4 @@
-AKIŞ  0.8.0    ·    Windows x64
+AKIŞ  0.9.0    ·    Windows x64
 
 Masaüstündeki Akış kısayolunu aç. Video aç düğmesiyle bir dosya seç,
 pencereye sürükle veya Son izlenen kartına bas.
@@ -108,7 +108,11 @@ PNG görüntüleri portable_config/Kareler içine kaydedilir.
 
 YAPAY ZEKÂ İLE VİDEO İNCELEME
 
-MCP bağlantısı ayrı kurulur. Ayarlar → Yapay zekâ · MCP menüsünden
+0.9.0 MCP bağlantısını bir kez kur. Sonraki oynatıcı güncellemeleri
+MCP sunucusunu da yeniler. Ses-Kur.cmd yerel modelleri doğrular.
+NVIDIA ile konuşma çözümlemesi için GPU-Kur.cmd isteğe bağlıdır.
+
+Ayarlar → Yapay zekâ · MCP menüsünden
 veya Ctrl + Alt + M ile bu videonun paylaşımını açıp kapatabilirsin.
 Bağlı model, videonun herhangi bir anından kareleri ve o an görünen
 metin altyazısını isteyebilir. Başka videoya geçince paylaşım kapanır.
@@ -121,8 +125,9 @@ skills\akis-video klasörünü Codex'in skills dizinine kopyalayıp yeniden baş
 Paylaşımı açtıktan sonra “$akis-video Bu videoyu baştan sona izle” yaz.
 
 Ayrıntılı taramada Akış seçili gömülü metin altyazısını veya görüntüye
-basılmış yazıyı sesle karşılaştırır. Stereo kayıtlarda üst üste gelen sesleri
-ayrı metin olarak tahmin edebilir. Tek kanalda bu ayrım çalışmaz.
+basılmış yazıyı sesle karşılaştırır. Mono ve stereo kayıtlarda üst üste
+gelen iki sesi ayırmayı dener. Ağız hareketi belirginse olası konuşmacının
+ekrandaki yerini işaretler. Bu tahminler dublajda ve oyunlarda yanıltabilir.
 
 Akış sahneleri otomatik seçer. Normal modda 30, ayrıntılı modda 10 saniyelik
 bölümler işler. Kısa olaylar kaçabilir. Aynı bağlantıda duraklatıp sürdürebilirsin.

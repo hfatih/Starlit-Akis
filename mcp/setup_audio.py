@@ -12,6 +12,12 @@ import venv
 
 ROOT = Path(os.environ["LOCALAPPDATA"]) / "Starlit-Akis-MCP" / "audio-v1"
 MODELS = {
+    "separation": ("iamdgarcia/ConvTasNet_Libri2Mix_sepnoisy_16k-onnx", "da34e6715813c8825f2b238977b35ebdf21e3c7e", {
+        "convtasnet_sepnoisy_16k.onnx": "3fa85c7bb2537ced4bb7acb2ea91255c7d6b222fd3d0fae5088e8a3999a963fd",
+    }),
+    "visual": ("opencv/face_detection_yunet", "3cc26e7f1014a5ee5d74a42acee58bafc9d0a310", {
+        "face_detection_yunet_2023mar.onnx": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+    }),
     "latin-ocr-v5": ("PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx", "89d3a50e2c27e2e7cceeab0e944c25c807d5db4f", {
         "inference.onnx": "7888113072263cb471b93f66dd5e2ad70548dc526fa1ace760d0d973dd121498",
         "inference.yml": "0bbe984570f597af3638e50bdf2e8276f3ab26a61966096538b3b0d1849f5c84",
@@ -49,6 +55,11 @@ def install():
     subprocess.run([python, "-I", "-B", "-m", "pip", "install", "--disable-pip-version-check",
                     "--only-binary=:all:", "faster-whisper==1.2.1", "onnxruntime==1.23.2",
                     "numpy==2.3.5", "av==19.1.0"], check=True)
+    if "--gpu" in sys.argv:
+        subprocess.run([python, "-I", "-B", "-m", "pip", "install", "--only-binary=:all:",
+                        "--disable-pip-version-check", "nvidia-cublas-cu12==12.9.2.10",
+                        "nvidia-cudnn-cu12==9.14.0.64", "nvidia-cuda-runtime-cu12==12.9.79",
+                        "nvidia-cuda-nvrtc-cu12==12.9.86"], check=True)
     for name, (repo, revision, files) in MODELS.items():
         folder = ROOT / name
         folder.mkdir(exist_ok=True)

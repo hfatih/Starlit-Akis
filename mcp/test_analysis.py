@@ -73,7 +73,7 @@ class AnalysisChecks(unittest.TestCase):
         word = Obj(start=.25, end=.75, probability=.9, word="Test")
         seg = Obj(no_speech_prob=.1, compression_ratio=1, avg_logprob=-.1, words=[word])
         model = Obj(transcribe=lambda *a, **k: ([seg], Obj(language="en")))
-        with patch.dict(side.__globals__, side_intervals=lambda _: [(0, 1)], speech_model=lambda: model):
+        with patch.dict(side.__globals__, side_intervals=lambda _: [(0, 1)], transcribe=model.transcribe):
             signal = np.sin(np.arange(16000))
             primary = [dict(start=5.1, end=5.7, text="Merhaba")]
             rows = side(signal, 5, (5, 6), primary)["overlaps"]
@@ -129,6 +129,83 @@ class AnalysisChecks(unittest.TestCase):
         self.assertTrue(page["segments"][0]["near_audio_end"])
         self.assertNotIn("near_audio_end", page["overlaps"][0])
         self.assertEqual(page["segments"][0]["text"], "A")
+
+    def test_candidate_needs_distinct_sustained_mouth_motion(self):
+        choose = worker["Motion"].attach.__globals__["choose"]
+        row = dict(start=1, end=2)
+        group = [(t, 7, 4, [.1, .1, .2, .2]) for t in (1.1, 1.3, 1.6, 1.8)]
+        self.assertIsNone(choose(group[:2], row))
+        self.assertIsNone(choose(group + [(t, 8, 3.9, b) for t, _, _, b in group], row))
+        result = choose(group, row)
+        self.assertTrue(result["uncertain"])
+        self.assertEqual(result["track"], 7)
+
+    def test_separation_requires_two_active_sources_and_reliable_language(self):
+        from types import SimpleNamespace as Obj
+        sep = audio["separate"]
+        sound = np.ones((2, 16000), dtype=np.float32)
+        self.assertFalse(sep["simultaneous"](sound, lambda _: np.array([.1])))
+        self.assertTrue(sep["simultaneous"](sound, lambda _: np.array([.9])))
+        sound[1] *= 0
+        self.assertFalse(sep["simultaneous"](sound, lambda _: np.array([.9])))
+        seg = Obj(avg_logprob=-.2, no_speech_prob=.1, compression_ratio=1, words=["a"])
+        for prob, expected in ((.5, []), (.95, ["a"])):
+            info = Obj(language="tr", language_probability=prob)
+            self.assertEqual(sep["read_stream"](sound[0], lambda *a, **k: ([seg], info))[0], expected)
+        analyze = sep["analyze"]
+        with patch.dict(analyze.__globals__, MODEL=Obj(is_file=lambda: False)):
+            self.assertEqual(analyze(sound[0], 0, None, None)["separator_status"], "run_setup")
+
+    def test_gpu_error_retries_lazy_decoding_once_on_cpu(self):
+        from types import SimpleNamespace as Obj
+        from unittest.mock import Mock
+        def fail():
+            raise RuntimeError("GPU")
+            yield
+        fn = audio["backend"]["transcribe"]
+        gpu = Obj(transcribe=lambda: (fail(), None))
+        cpu = Obj(transcribe=lambda: (iter(["ok"]), "tr"))
+        factory = Mock(side_effect=[gpu, cpu])
+        with patch.dict(fn.__globals__, model=factory, BACKEND="cuda", FALLBACK=None):
+            self.assertEqual(fn(), (["ok"], "tr"))
+            factory.cache_clear.assert_called_once()
+            self.assertEqual(fn.__globals__["FALLBACK"], "cuda_inference")
+
+    def test_runtime_rejects_invalid_bundles_and_reloads_on_player_update(self):
+        import tempfile
+        import zipfile
+        import subprocess
+        ns = runpy.run_path(str(Path(__file__).with_name("akis_mcp.py")))
+        def pack(files):
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, "w") as archive:
+                for name in files:
+                    archive.writestr(name, "def respond(*args): return BUNDLED")
+            return data.getvalue()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for names in (["server.py"], ["../failure.py"], ["a.py", "A.py"]):
+                with self.assertRaises(ValueError):
+                    ns["unpack"](pack(names), root)
+            canary = root / "ses.txt"
+            canary.write_bytes(b"68")
+            rt = ns["Runtime"](root / "mpv.exe")
+            try:
+                rt.refresh()
+                self.assertIsNone(rt.workspace)
+                rt.updater.write_bytes(b"fixture")
+                result = subprocess.CompletedProcess([], 0, pack(ns["REQUIRED"]))
+                with patch.object(subprocess, "run", return_value=result) as invoke:
+                    rt.refresh()
+                    self.assertTrue(rt.current["respond"]())
+                    rt.refresh()
+                    invoke.assert_called_once()
+                    rt.updater.write_bytes(b"updated fixture")
+                    rt.refresh()
+                    self.assertEqual(invoke.call_count, 2)
+                self.assertEqual(canary.read_bytes(), b"68")
+            finally:
+                rt.close()
 
     def test_silence_does_not_load_models(self):
         config = dict(audio=1, start=0, end=34, step=10, count=4, mode="all", language="tr")

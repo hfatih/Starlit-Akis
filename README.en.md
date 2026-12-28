@@ -6,7 +6,9 @@
   <img src="docs/playback.png" width="920" alt="Playing a frame counter test clip with speed controls visible">
 </div>
 
-## [0.8.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.8.0) · Overlapping voices and subtitle checks
+## [0.9.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.9.0) · Review overlapping speech and on-screen speakers
+
+**The player now updates the MCP server.** Once the 0.9.0 connector is installed, one player update brings in both components. Your Codex configuration, preferences, bookmarks, resume positions and downloaded models stay in place. Finish active scans before upgrading and share the video again afterwards.
 
 > $akis-video Review the whole video. Use numbered speakers, connect the dialogue to the action on screen and flag any uncertain passages.
 
@@ -16,13 +18,15 @@ Akış automatically divides the recording into sections. The [Codex skill](mcp/
 - Check progress, pause at section boundaries, resume on the same connection or cancel the scan.
 - Use high detail for fast menus and short transitions. Whisper Small transcribes speech. YAMNet estimates which sounds are present.
 - Akış retries gaps where it detects speech but gets no words. Remaining gaps include timestamps.
-- Akış checks the difference between stereo channels for speech overlapping the main conversation. Each candidate has its own timestamps and language. Mono or centrally mixed voices cannot be separated this way.
+- In high detail, Conv-TasNet estimates two speech sources even from mono audio. Akış transcribes each candidate and separately checks stereo differences. Crosstalk can still produce misleading words.
+- YuNet locates facial landmarks. Akış compares mouth motion with nearby movement during each line. A clear candidate includes a timestamp and a box. Dubbing, games and camera motion can mislead this estimate.
+- Optional **GPU-Kur.cmd** adds about 1.3 GB of NVIDIA dependencies. Whisper tries CUDA and falls back to CPU. Vision, OCR and audio separation run on CPU.
 - Compare speech with a selected embedded text track or bright centered captions in the picture. High detail runs a second audio pass and suggests changes supported by both sources. The first transcript stays intact.
 - Check both player and server versions in `akis_status`. Drop your player's `mpv.exe` onto `Codex-Bagla.cmd` to check changed paths and confirm a repair.
 - WeSpeaker groups similar voices within a scan. Short or overlapping lines may be unassigned or attributed incorrectly.
 - A shared video pauses on its final frame even in a playlist. Keep that window open to finish reading the scan.
 
-**Upgrading?** Update both the player and the [MCP add-on](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip). Extract the ZIP to the current add-on folder, rerun **Ses-Kur.cmd** for the new 8 MB Latin OCR model, refresh the skill and restart Codex. [Setup](#inspect-video-with-an-ai-assistant) · [Seven tools](mcp/README.md)
+**Moving from 0.8.0?** Update the player and extract the [MCP add-on](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) to its current folder once. Rerun **Ses-Kur.cmd** to add about 20 MB of model files, refresh the skill and restart Codex. Future server code loads from the player. New models, Python dependencies and skill files are managed separately. [Setup](#inspect-video-with-an-ai-assistant) · [Seven tools](mcp/README.md)
 
 ### File and taskbar icons
 
@@ -48,7 +52,7 @@ Checks send no media paths or preferences. Local playback also works offline.
 
 On Windows 10 or 11 x64, run the per-user MSI or extract the full ZIP to a writable folder and launch `Akis.exe`. The playback engine is included. The files are unsigned. You can compare the SHA-256 hash of your download with [the published checksums](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt).
 
-**Upgrading from 0.4.1 or earlier** · Install 0.8.0 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
+**Upgrading from 0.4.1 or earlier** · Install 0.9.0 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
 
 <a id="windows"></a>
 ## Set Akış as your default player
@@ -92,7 +96,7 @@ Drop a file into the window. Press **F** for fullscreen or drag the picture to a
 
 1. Extract the [MCP add-on](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) to a permanent folder. Install Codex CLI, Python 3.13 x64 and the Windows Python launcher.
 2. Run **Codex-Bagla.cmd**. For portable installations, drop the player’s `mpv.exe` onto that file. Keep your existing registration if the paths are unchanged.
-3. Run **Ses-Kur.cmd** to install or update the local Python environment for whole-video scans and audio analysis. Initial setup downloads about 500 MB of models plus dependencies. Single frames, subtitles and short storyboards work without this step.
+3. Run **Ses-Kur.cmd** to install or update the local Python environment for whole-video scans and audio analysis. Initial setup downloads about 520 MB of models plus dependencies. Single frames, subtitles and short storyboards work without this step.
 4. Copy the bundled `skills\akis-video` directory into `%USERPROFILE%\.codex\skills\` or your custom `CODEX_HOME\skills` directory. Restart Codex.
 5. Open a video and press **Ctrl+Alt+M**. Grant audio access separately under **Ayarlar → Yapay zekâ · MCP → Ses analizine izin ver**. Press the shortcut again to stop sharing.
 
@@ -114,7 +118,7 @@ Quit the player before updating or removing it. Use **Settings → Apps → Star
 
 ## Build
 
-Use 64-bit PowerShell 7.2+, a current Rust MSVC toolchain, .NET Framework 4.8 and the Visual Studio C++ Build Tools with the Windows SDK. Run `pwsh -File ./package.ps1` from the repository root. The script verifies pinned mpv and WiX archives, builds the guide with Windows’ .NET Framework compiler, runs the Rust, file type and [update tests](installer/UpdateTests.cs), then creates an MSI, a ZIP and SHA-256 checksums in `dist/`.
+Use 64-bit PowerShell 7.2+, a current Rust MSVC toolchain, .NET Framework 4.8 and the Visual Studio C++ Build Tools with the Windows SDK. Run `pwsh -File ./package.ps1` from the repository root. The script verifies pinned mpv and WiX archives, builds the guide with Windows’ .NET Framework compiler, runs the Rust, file type and [update tests](installer/UpdateTests.cs), then creates an MSI, portable and MCP ZIPs and SHA-256 checksums in `dist/`.
 
 [GPL-3.0-only](LICENSE) · [Third-party notices](THIRD-PARTY.md) · [Report a bug](https://github.com/hfatih/Starlit-Akis/issues/new)
 
