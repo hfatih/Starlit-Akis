@@ -20,6 +20,12 @@ description: Akış’ta açık ve paylaşılan videoyu Codex ile izle. “Akı�
 - `speaker` doluysa “Konuşmacı 1” gibi bir etiket kullan. Numaraları yalnız aynı tarama içinde eşleştir. Boş değerde konuşmacı belirsizdir. Rol için bağımsız görüntü veya diyalog kanıtı ara. Kimlik çıkarma.
 - `recovered` işaretli bölümleri ve `speech_gaps` zamanlarını kontrol et. Eksik satırları uydurma. Gerekirse aynı iş bittikten sonra aralığı kısa bir `akis_transcribe` çağrısıyla denetle. `speaker_status` değeri `run_setup` veya `model_error` ise Ses-Kur.cmd ile kurulumun doğrulanması gerektiğini bildir.
 
+## Üst üste konuşma ve altyazı
+
+- İki izin açıksa karşılaştırma için `mode="all"` ve `detail="high"` iste. `mcp_version` ve `player_version` alanlarını kontrol et. Eski istemci süreçlerinde sürüm alanları olmayabilir. Etkin paylaşımı yeni bağlantıda yeniden kontrol et. İzinleri kendin açma.
+- Her sayfadaki `overlaps` kayıtlarını ana metinden ayrı incele. Stereo farkı aynı anda duyulan ek sesin tahminidir. `language`, `start`, `end` ve belirsizliği belirt. Boş sonuç veya mono kayıt birden fazla ses olmadığını kanıtlamaz. Bir kişiye bağlamak için bağımsız kanıt gerekir.
+- `caption_source` ve `caption_checks` içindeki ses ve altyazı okumalarını karşılaştır. `partial` ve `different` uyuşmazlıklarını, `suggestions` içindeki olası düzeltmeleri kaynaklarını ayırarak bildir. OCR ve ikinci ses okuması da yanılabilir. Son parçada `near_audio_end` varsa sesin kesilmiş olabileceğini kontrol et. Şüpheli sözcükleri kesin alıntı yapma.
+
 ## Ayrıntı ve kanıt
 
 Anlık soru için `akis_frame` kullan. Belirsiz bir yazıya veya harekete dönmek için `akis_frame(seconds=...)` ya da `akis_storyboard(start_seconds=..., end_seconds=..., count=...)` ile yakın zamanları incele. Bir kareden hareketin yönünü veya bir düğmenin etkisini çıkarma.

@@ -176,6 +176,7 @@ end
 -- Local, read-only video context. One consenting player per Windows session.
 -- No control pipe. Closing the last handle destroys the pagefile-backed view.
 ffi.cdef[[
+void* CreateEventW(void*,int,int,const wchar_t*);
 void* CreateFileMappingW(void*,void*,unsigned long,unsigned long,unsigned long,const wchar_t*);
 void* MapViewOfFile(void*,unsigned long,unsigned long,unsigned long,size_t);
 int UnmapViewOfFile(const void*);
@@ -186,6 +187,9 @@ unsigned long long GetTickCount64(void);
 unsigned int GetDriveTypeW(const wchar_t*);
 ]]
 local bridge,utils={},require "mp.utils"
+-- Only indicates that a compatible bridge is running. Never contains media data.
+local ready=kernel.CreateEventW(nil,1,0,wide("Local\\Starlit.Akis.Ready.v1"))
+mp.register_event("shutdown",function() if ready~=nil then kernel.CloseHandle(ready);ready=nil end end)
 local mapping,header,timer,source,fullpath,session
 local audio_session,audio_track,old_keep,old_pause
 local function embedded_audio()
@@ -216,7 +220,12 @@ local function publish()
     if source~=mp.get_property("path") then stop_share();return end
     local sub=mp.get_property_bool("sub-visibility") and mp.get_property("sub-text","") or ""
     if audio_session and audio_track~=embedded_audio() then audio_session,audio_track=nil,nil end
+    local sid
+    if mp.get_property_bool("sub-visibility") and not mp.get_property_bool("current-tracks/sub/external",true) then
+        sid=mp.get_property_number("current-tracks/sub/id")
+    end
     local json=utils.format_json({
+        player_version="0.8.0", subtitle_track=sid, subtitle_delay=sid and mp.get_property_number("sub-delay",0),
         audio_session=audio_session,audio_track=audio_track,
         session=session, tick=tonumber(kernel.GetTickCount64()), pid=tonumber(pid),
         path=fullpath, track=mp.get_property_number("vid"),

@@ -4,9 +4,9 @@ Akış’ta paylaştığın videoyu tek bir kareden başlayarak veya baştan son
 
 ## Kurulum
 
-1. Windows x64 için [Akış 0.7.0 veya daha yenisini](https://github.com/hfatih/Starlit-Akis/releases/latest) kur. [MCP ZIP dosyasını](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) kalıcı bir klasöre çıkar. Oynatıcı güncellemesi bu klasöre dokunmaz.
+1. Windows x64 için [Akış 0.8.0 veya daha yenisini](https://github.com/hfatih/Starlit-Akis/releases/latest) kur. [MCP ZIP dosyasını](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) kalıcı bir klasöre çıkar. Oynatıcı güncellemesi bu klasöre dokunmaz.
 2. Python 3.10+ ve Windows Python başlatıcısını kur. Tam tarama ve ses için **Python 3.11–3.13 x64** gerekir. Tek sürümle çalışmak için Python 3.13 x64 seçebilirsin.
-3. Codex CLI kuruluysa **Codex-Bagla.cmd** dosyasını çalıştır. Taşınabilir Akış kullanıyorsan Akış’ın kendi `mpv.exe` dosyasını komut dosyasının üzerine sürükle. Bağlantı kişisel Codex profiline eklenir. Mevcut `akis` kaydının üzerine yazılmaz. Codex’i yeniden başlat.
+3. Codex CLI kuruluysa **Codex-Bagla.cmd** dosyasını çalıştır. Taşınabilir Akış kullanıyorsan Akış’ın kendi `mpv.exe` dosyasını komut dosyasının üzerine sürükle. Bağlantı kişisel Codex profiline eklenir. Aynı yollar korunur. Standart bir kayıtta yol değiştiyse onay istenir. Özel ayarlı veya devre dışı kayıtlar korunur. Codex’i yeniden başlat.
 4. **Tam video taraması veya ses analizi** için **Ses-Kur.cmd** dosyasını çalıştır. İlk kurulum PyPI üzerinden ayrı bir Python ortamı kurar ve Hugging Face’ten yaklaşık 500 MB model verisi indirir. Bağımlılıklar için ayrıca alan gerekir. Modellerin SHA-256 değerleri doğrulanır. Analiz CPU’da çevrimdışı çalışır. Mikrofon, ekran kaydı, sistem sesleri ve harici FFmpeg kurulumu gerekmez.
 
 Başka bir stdio MCP istemcisinde aşağıdaki yolları kendi kurulumuna göre değiştir. Görüntü için görsel araç sonuçlarını destekleyen bir model seç.
@@ -53,15 +53,38 @@ Bir konuşmanın tamamı için tek bir `akis_analyze` işi başlat. Dil belliyse
 | `retry`, `recovered` | Tekrar deneme yapıldı mı ve kaç metin parçası geri geldi. Kurtarılan her parçada `recovered: true` bulunur. |
 | `speech_gaps` | Konuşma algılanmasına rağmen metni boş kalan aralıklar. Her çiftin ilk değeri başlangıç, ikincisi bitiş saniyesidir. |
 
-YAMNet sürekli konuşma algılarken Whisper yaklaşık bir saniye veya daha uzun bir boşluk bırakırsa ikinci geçiş sessizlik filtresini kapatır. Yalnızca konuşma sinyaliyle örtüşen adaylar eklenir. Bir cümle kısmen yanlış yazılmışsa bu kontrol hatayı kaçırabilir. Sesler üst üste bindiğinde, kısa yanıtlarda ve gürültüde etiketler değişebilir. Ayrı ses kanalları üretilmez. Model gerçek adları belirlemez. Sesleri karşılaştıran vektörler yalnızca tarama işleminin belleğinde tutulur.
+YAMNet sürekli konuşma algılarken Whisper yaklaşık bir saniye veya daha uzun bir boşluk bırakırsa ikinci geçiş sessizlik filtresini kapatır. Yalnızca konuşma sinyaliyle örtüşen adaylar eklenir. Bir cümle kısmen yanlış yazılmışsa bu kontrol hatayı kaçırabilir. Sesler üst üste bindiğinde, kısa yanıtlarda ve gürültüde etiketler değişebilir. Ham ses kanalları dışarı verilmez. Model gerçek adları belirlemez. Sesleri karşılaştıran vektörler yalnızca tarama işleminin belleğinde tutulur.
+
+## Ses ve altyazı karşılaştırması
+
+İki izin de açıkken aşağıdaki çağrı, ana sesi ve altyazıyı birlikte kontrol eder. İlk yanıttaki `job_id` ile `akis_analysis` çağır. `next_index` boş olana kadar sürdür. İlk bölüm hazır olana kadar bekleme süresi dolabilir. Böyle bir durumda aynı işi aynı sıradan okumaya devam et.
+
+```json
+{"mode":"all","detail":"high","language":"tr"}
+```
+
+| Alan | Nasıl yorumlanır? |
+| --- | --- |
+| `separation`, `overlaps` | Ana dökümün yanında kanalların farkından bulunan ek konuşma adayları. Konuşma etkinliği aranır, baskın dil ayrı belirlenir. Yinelenen metinler elenir. `word_score` sözcük puanlarının ortalamasıdır. `uncertain` her zaman açıktır. Sesler aynı merkezdeyse veya kaynak monoysa ayrım bekleme. Boş liste başka bir ses olmadığını kanıtlamaz. |
+| `near_audio_end` | Son ifade gerçek sesin veya istenen aralığın sınırına 0,30 saniye kadar yakın. Son sözcük kesilmiş olabilir. |
+| `speaker_basis` | `short_voice_match` kısa bir ifadenin önceden duyulmuş bir sese güçlü biçimde benzediği anlamına gelir. Bu yöntem kısa bir parçadan yeni ses numarası oluşturmaz. |
+| `caption_source` | `embedded` görünür, seçili gömülü metin altyazısıdır. Gecikme ayarı uygulanır. `ocr` görüntüye basılmış, orta veya alt bölgede açık renkli ve ortalanmış metni okur. Harici altyazı dosyası taranmaz. O anda görünen metin `akis_status` ile okunabilir. `run_setup` için Ses-Kur.cmd çalıştır. `ocr_error` veya `subtitle_error` olursa konuşma dökümünü tek başına değerlendir. |
+| `caption_checks` | Her karşılaştırmada zaman, ses metni, okunan altyazı ve karakter benzerliği yer alır. `match` normalleştirilmiş eşleşme, `different` farklı okuma, `partial` eksik veya zayıf OCR eşleşmesidir. Benzerlik doğruluk ölçümü değildir. |
+| `suggestions` | Ayrıntılı modda aynı ses daha kısa bağlamla yeniden çözülür. İkinci okumaya altyazı da destek veriyorsa sözcük önerilir. Ham metin ve video değişmez. |
+
+Süslemeli yazı, hızlı altyazı, çeviri ve müzik hatalı sonuç verebilir. Ek sesin hangi karaktere ait olduğunu yalnız zamanına bakarak belirleme. Sadece ana döküm ve stereo denetimi için `mode="speech"` kullan. Ayrıntılı karşılaştırma işlemci süresini artırır.
+
+## Bağlantı denetimi
+
+Aynı Windows oturumunda `akis_status` çağır. 0.8.0 ve üzeri oynatıcı açıksa paylaşımın kapalı olduğunu, algılanmıyorsa önce oynatıcıyı açman gerektiğini bildirir. Denetim için kullanılan Windows olay nesnesi dosya adı veya görüntü içermez. İzinler açıldıktan sonra `player_version`, `mcp_version` ve `audio_shared` alanlarını doğrula. `legacy` eski oynatıcıyı, sürüm alanlarının hiç gelmemesi eski bir sunucuyu gösterebilir. ZIP’i güncelledikten sonra Codex’i tamamen kapatıp aç. Yeni bağlantı mevcut paylaşımı görür, eski tarama kimliği taşınmaz.
 
 ## Video bittiğinde
 
-0.7.0 oynatıcı etkin paylaşım süresince son karede durur. `akis_status` yanıtında `at_end` ve eklentinin `mcp_version` alanlarını kontrol et. Pencereyi ve MCP istemcisini açık bırak. Bitişte zaman belirtmezsen `akis_frame` son çeyrek saniyeden bir kareyi, ses araçları ise istenen uzunluktaki son aralığı kullanır. Videoyu değiştirirsen, oynatıcıyı kapatırsan veya paylaşımı geri alırsan yeni izin gerekir. Eklenti, bağlantı kesildikten sonra geçmiş taramaları geri getirmez.
+0.8.0 oynatıcı etkin paylaşım süresince son karede durur. `akis_status` yanıtında `at_end` ve eklentinin `mcp_version` alanlarını kontrol et. Pencereyi ve MCP istemcisini açık bırak. Bitişte zaman belirtmezsen `akis_frame` son çeyrek saniyeden bir kareyi, ses araçları ise istenen uzunluktaki son aralığı kullanır. Videoyu değiştirirsen, oynatıcıyı kapatırsan veya paylaşımı geri alırsan yeni izin gerekir. Eklenti, bağlantı kesildikten sonra geçmiş taramaları geri getirmez.
 
 ## Videoyu baştan sona inceleme
 
-[0.7.0 MCP ZIP’ini](https://github.com/hfatih/Starlit-Akis/releases/download/v0.7.0/Starlit-Akis-MCP.zip) mevcut klasöre çıkar. **Ses-Kur.cmd** dosyasını yeniden çalıştır. Daha önce indirilen modellerin özetleri doğruysa yalnızca yeni WeSpeaker modeli eklenir. Görsel tarama da aynı Python ortamını kullanır. Ses iznini kapalı tutabilirsin.
+[0.8.0 MCP ZIP’ini](https://github.com/hfatih/Starlit-Akis/releases/download/v0.8.0/Starlit-Akis-MCP.zip) mevcut klasöre çıkar. **Ses-Kur.cmd** dosyasını yeniden çalıştır. Daha önce indirilen modellerin özetleri doğruysa 0.7.0’dan geçerken yalnızca yaklaşık 8 MB’lık PP-OCRv5 modeli ve karakter listesi eklenir. Görsel tarama da aynı Python ortamını kullanır. Ses iznini kapalı tutabilirsin.
 
 ZIP içindeki `skills\akis-video` klasörünü [SKILL.md](skills/akis-video/SKILL.md) ve `agents` alt klasörüyle birlikte `%USERPROFILE%\.codex\skills\` içine kopyala. Özel bir `CODEX_HOME` varsa onun `skills` dizinini kullan. Son yol `skills\akis-video\SKILL.md` olmalı. Codex’i yeniden başlat, videoyu paylaş ve şunu yaz.
 
@@ -89,7 +112,7 @@ Tarama tek MCP bağlantısına bağlıdır. Sonuçların ilk 16 MiB’ı bellekt
 
 ## Güncelleme ve kaldırma
 
-Yeni MCP ZIP’ini aynı klasöre çıkar. Codex becerisini kurduysan yeni `skills\akis-video` içeriğini de beceri klasörüne kopyala. İstemciyi yeniden başlat. Oynatıcıyı veya MCP klasörünü taşırsan `codex mcp remove akis` ile eski bağlantıyı kaldırıp yeniden bağla. Ses kurulumunu doğrulamak için `Ses-Kur.cmd` tekrar çalıştırılabilir.
+Yeni MCP ZIP’ini aynı klasöre çıkar. Codex becerisini kurduysan yeni `skills\akis-video` içeriğini de beceri klasörüne kopyala. İstemciyi yeniden başlat. Yol değiştiyse oynatıcının `mpv.exe` dosyasını yeni `Codex-Bagla.cmd` üzerine bırak. Ses kurulumunu doğrulamak için `Ses-Kur.cmd` tekrar çalıştırılabilir.
 
 Kaldırırken `codex mcp remove akis` komutunu çalıştır. Kopyaladığın `skills\akis-video` klasörünü, MCP klasörünü ve istersen yalnızca yerel analiz ortamını içeren `%LOCALAPPDATA%\Starlit-Akis-MCP\audio-v1` klasörünü sil. Oynatıcının ayarları ayrı tutulur.
 
@@ -100,3 +123,5 @@ Kaldırırken `codex mcp remove akis` komutunu çalıştır. Kopyaladığın `sk
 ```powershell
 py -3 -I -B .\test_mcp.py --player C:\Akis\mpv.exe --clip C:\Test\konusma.mp4 --audio
 ```
+
+Son kareye kadar tarama, OCR ve ses testleri için aynı komutta `--audio` yerine `--full` kullan. Geçici profilde bağlantı denemesi sırasında aynı Windows oturumundaki MCP istemcileri test videosunu görebilir. Kişisel içerik kullanma.

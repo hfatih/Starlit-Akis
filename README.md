@@ -17,7 +17,7 @@
   <img src="docs/home.png" width="920" alt="Akış ana ekranı, Video aç düğmesi ve son izlenen dosya">
 </div>
 
-## [0.7.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.7.0) · Videoda kim, ne zaman konuşuyor?
+## [0.8.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.8.0) · İki ses üst üste gelince ne duyuluyor?
 
 > $akis-video Videoyu baştan sona izle. Konuşanları numaralandır, her konuşmayı o sırada ekranda olanlarla eşleştir. Emin olmadığın yerleri belirt.
 
@@ -30,10 +30,19 @@ Akış videoyu otomatik bölümlere ayırır. [Codex becerisi](mcp/skills/akis-v
 | Konuşma ve ses | Whisper Small konuşmayı zaman damgalarıyla yazıya döker. YAMNet olası sesleri ve zamanlarını işaretler. |
 | Eksik konuşma | Konuşma algılanan bir aralıkta metin yoksa Akış o bölümü farklı ayarlarla tekrar dinler. Çözülemeyen boşlukların zamanlarını bildirir. |
 | Konuşmacılar | WeSpeaker aynı taramada benzer sesleri numaralandırır. Kısa veya üst üste binen repliklerde numara eksik ya da hatalı olabilir. |
+| Aynı anda iki ses | Stereo kanalların farkında duyulan ek konuşmayı kendi dilinde ve zamanıyla ayrı gösterir. Tek kanallı kayıtlarda bu yöntem çalışmaz. |
+| Altyazı kontrolü | Seçili gömülü metni veya görüntüdeki açık renkli altyazıyı okur. Ayrıntılı taramada ikinci bir ses okuması da destekliyorsa düzeltme önerir. İlk dökümü korur. |
+| MCP bağlantısı | Oynatıcı ve eklenti sürümlerini gösterir. Oynatıcıyı taşıdıysan kendi `mpv.exe` dosyanı `Codex-Bagla.cmd` üzerine bırak. Araç eski ve yeni yolları gösterir, değişiklik için onay ister. |
 | Son kare | Paylaşılan video bittiğinde sonraki dosyaya geçmeden durur. Pencere açıkken son bölümü de inceleyebilirsin. |
 | Uzun kayıt | İlerlemeyi görebilir, aynı MCP bağlantısında duraklatabilir, sürdürebilir veya iptal edebilirsin. |
 
-**Önceki sürümden geçiş** · Oynatıcıyı güncelledikten sonra [MCP ZIP’ini](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) mevcut eklenti klasörüne çıkar. **Ses-Kur.cmd** dosyasını tekrar çalıştır, beceriyi güncelle ve Codex’i yeniden başlat. Mevcut modeller doğrulanır. Yeni konuşmacı modeli yaklaşık 27 MB. [Kurulum ve izinler](#yapay-zekâyla-video-inceleme) · [Yedi MCP aracı](mcp/README.md)
+**Örnek istek**
+
+> $akis-video Videoyu ayrıntılı tara. Ana konuşmanın altında başka dilde bir ses varsa zamanını yaz. Altyazıyla uyuşmayan sözcükleri ve emin olmadığın yerleri göster.
+
+Bir test kaydında ana konuşma kesilmeden sürerken iki aralıkta İngilizce konuşma duyuldu. İki dil için ayrı metin geldi. Bazı sözcükler tarama aralığına göre değişti. Bu nedenle Akış ek konuşmayı tahmin olarak işaretler. [Sonuç alanları ve sınırlar](mcp/README.md#ses-ve-altyazı-karşılaştırması)
+
+**Önceki sürümden geçiş** · Oynatıcıyı güncelledikten sonra [MCP ZIP’ini](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) mevcut eklenti klasörüne çıkar. **Ses-Kur.cmd** dosyasını tekrar çalıştır, beceriyi güncelle ve Codex’i yeniden başlat. Mevcut modeller doğrulanır. 0.7.0’dan geçerken yaklaşık 8 MB’lık Latin harfleri için OCR modeli eklenir. [Kurulum ve izinler](#yapay-zekâyla-video-inceleme) · [Yedi MCP aracı](mcp/README.md)
 
 ### Windows dosya simgeleri
 
@@ -61,7 +70,7 @@ Akış açıldıktan beş saniye sonra ve açık kaldığı sürece altı saatte
 
 **Taşınabilir kullanım** için [ZIP arşivinin](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Portable-x64.zip) tamamını yazılabilir bir klasöre çıkar ve `Akis.exe` dosyasını çalıştır. Oynatıcıyı başka bir yere taşırken klasörü bir arada tut.
 
-**0.4.1 veya daha eski sürümlerden geçiş** için 0.7.0’ı bir kez elle kurman gerekir. Önce Akış’ı kapat. Kurulu sürümde yeni MSI’ı çalıştır. Taşınabilir sürümde ZIP içindeki `Starlit-Akis` klasörünün içeriğini mevcut `Akis.exe` dosyasının yanına çıkar. Yer imlerini ve izleme konumlarını korumak için mevcut `portable_config` klasörünü silme.
+**0.4.1 veya daha eski sürümlerden geçiş** için 0.8.0’ı bir kez elle kurman gerekir. Önce Akış’ı kapat. Kurulu sürümde yeni MSI’ı çalıştır. Taşınabilir sürümde ZIP içindeki `Starlit-Akis` klasörünün içeriğini mevcut `Akis.exe` dosyasının yanına çıkar. Yer imlerini ve izleme konumlarını korumak için mevcut `portable_config` klasörünü silme.
 
 > Dosyalar kod imzası taşımıyor. Windows yayıncıyı doğrulayamayabilir. İndirdiğin paketin bütünlüğünü [SHA256SUMS.txt](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt) ile kontrol edebilirsin.
 

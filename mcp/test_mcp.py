@@ -92,12 +92,22 @@ def exercise(folder, proc, server, test_audio, full):
     until((folder / "ready").exists)
     assert status() is None and call("akis_frame")["result"]["isError"]
     print("PASS protocol, argument limits, no sharing by default")
+    assert "Oynatıcı açık" in call("akis_status")["result"]["content"][0]["text"]
     action("share")
     before = until(status)
     assert before["paused"] and abs(before["position"] - 2.5) < .1, before
     assert before["subtitle"] == "Akış · Çığ Şölen", before
     assert "path" not in before and "pid" not in before
-    assert before["mcp_version"] == "0.7.0" and not before["at_end"]
+    assert before["mcp_version"] == "0.8.0" and not before["at_end"]
+    assert before["player_version"] == before["mcp_version"]
+    assert not before["embedded_subtitle"]  # the temporary SRT must not be opened by the worker
+    # A new stdio client can read a currently shared video without inheriting a job.
+    with sp.Popen(server.args, cwd=folder, stdin=sp.PIPE, stdout=sp.PIPE, text=True,
+                  encoding="utf8", creationflags=sp.CREATE_NO_WINDOW) as other:
+        query = dict(jsonrpc="2.0", id=1, method="tools/call", params=dict(name="akis_status"))
+        reply, _ = other.communicate(json.dumps(query) + "\n", timeout=12)
+        assert json.loads(json.loads(reply)["result"]["content"][0]["text"]) == before
+    print("PASS new client reconnected to same share, version and external subtitle isolation")
     print("PASS shortcut, media metadata, Unicode subtitles", ascii(before))
     current = image(call("akis_frame")["result"]["content"][1])
     later = image(call("akis_frame", seconds=7)["result"]["content"][1])
@@ -207,6 +217,16 @@ def exercise(folder, proc, server, test_audio, full):
                             assert page["start"] <= row["start"] < row["end"] <= page["end"] + .001
                             if row["speaker"] is not None:
                                 speakers.add(row["speaker"])
+                        assert page["caption_source"] in ("ocr", "embedded"), page["caption_source"]
+                        assert page["separation"] in ("stereo_difference", "mono", "no_side_signal")
+                        for item in page["overlaps"]:
+                            assert item["uncertain"] and page["start"] <= item["start"] < item["end"] <= page["end"]+.001
+                        if page["index"] + 1 == scan["total"]:
+                            print("TAIL", page["segments"][-1].get("near_audio_end", False)
+                                  if page["segments"] else None)
+                        print("CHECK", cursor, page["caption_source"], len(page["caption_checks"]),
+                              [c.get("suggestions") for c in page["caption_checks"] if c.get("suggestions")],
+                              "overlaps", page["overlaps"])
                         print("PAGE", cursor, "gaps", page["speech_gaps"], "segments",
                               [(r["start"], r["speaker"], r["text"]) for r in page["segments"]])
                     cursor += 1

@@ -2,6 +2,9 @@
 """Run using the local audio environment. Tests require no videos or model downloads."""
 from pathlib import Path
 import runpy
+import io
+
+import av
 import unittest
 from unittest.mock import patch
 
@@ -50,10 +53,87 @@ class AnalysisChecks(unittest.TestCase):
         self.assertEqual([(r["text"], r["speaker"]) for r in rows], [("Bir", 2), ("iki", 2)])
         self.assertNotIn("_words", rows[0])
 
+    def test_short_match_needs_evidence_and_never_creates_a_voice(self):
+        voices = audio["Speakers"]()
+        voices.status = "ready"
+        voices.centers = list(np.eye(2))
+        row = dict(start=0, end=.41)
+        for emb, expected in ((np.array([.3, .4]), None), (np.array([.51, .50]), None),
+                              (np.array([.1, .54]), 2)):
+            with patch.dict(voices.label.__globals__, embedding=lambda clip: emb):
+                voices.label(np.ones(16000), 0, [row])
+                self.assertEqual(row["speaker"], expected)
+                self.assertEqual(len(voices.centers), 2)
+
+    def test_overlap_needs_stereo_signal_and_independent_speech(self):
+        from types import SimpleNamespace as Obj
+        side = audio["side_speech"]
+        self.assertEqual(side(None, 0, (0, 1), [])["separation"], "mono")
+        self.assertFalse(side(np.zeros(16000), 0, (0, 1), [])["overlaps"])
+        word = Obj(start=.25, end=.75, probability=.9, word="Test")
+        seg = Obj(no_speech_prob=.1, compression_ratio=1, avg_logprob=-.1, words=[word])
+        model = Obj(transcribe=lambda *a, **k: ([seg], Obj(language="en")))
+        with patch.dict(side.__globals__, side_intervals=lambda _: [(0, 1)], speech_model=lambda: model):
+            signal = np.sin(np.arange(16000))
+            primary = [dict(start=5.1, end=5.7, text="Merhaba")]
+            rows = side(signal, 5, (5, 6), primary)["overlaps"]
+            self.assertEqual((rows[0]["start"], rows[0]["language"]), (5.25, "en"))
+            self.assertTrue(rows[0]["uncertain"])
+            self.assertFalse(side(signal, 5, (5, 6), [])["overlaps"])
+            primary[0]["text"] = "test!"
+            self.assertFalse(side(signal, 5, (5, 6), primary)["overlaps"])
+
+    def test_embedded_captions_follow_delay_and_do_not_overwrite_audio(self):
+        captions = worker["captions"]
+        data = "1\n00:00:01,000 --> 00:00:02,000\nBu deniz mavi.\n\n".encode()
+        with av.open(io.BytesIO(data), format="srt") as media:
+            stream = captions["subtitles"](media, media.streams.subtitles[0], 1, 0)
+            reader = captions["Captions"](stream)
+            row = dict(start=2, end=3, text="Bu temiz mavi.")
+            page = dict(start=0, end=2, segments=[dict(start=1, end=2, text="A")])
+            reader.compare(page)
+            self.assertFalse(page["caption_checks"])
+            page.update(start=2, end=3, segments=[row])
+            reader.compare(page)
+            item = page["caption_checks"][0]
+            self.assertEqual(item["status"], "different")
+            self.assertEqual(item["caption"], "Bu deniz mavi.")
+            captions["cross_check"](page, [{"_words": [(2, 2.3, "Bu"), (2.3, 2.6, "deniz"),
+                                                       (2.6, 3, "mavi.")]}])
+            self.assertEqual(item["suggestions"][0]["second_pass"], "deniz")
+            self.assertEqual(row["text"], "Bu temiz mavi.")
+
+    def test_embedded_cues_split_one_continuous_transcript(self):
+        reader = worker["captions"]["Captions"](iter([
+            dict(start=0, end=1, text="Soru?"), dict(start=1, end=2, text="Cevap.")]))
+        page = dict(start=0, end=2, segments=[dict(start=0, end=2, text="Soru? Cevap.",
+                    _timing=[(0, 1, "Soru?"), (1, 2, " Cevap.")])])
+        reader.compare(page)
+        self.assertEqual([r["status"] for r in page["caption_checks"]], ["match", "match"])
+        self.assertNotIn("_timing", page["segments"][0])
+
+    def test_ocr_errors_are_not_corrections(self):
+        captions = worker["captions"]
+        reader = captions["Captions"]()
+        reader.status = "ocr"
+        reader.recent.append(dict(start=.4, end=.8, text="Hatalı", score=.97))
+        page = dict(start=0, end=1, segments=[dict(start=0, end=1, text="Hata")])
+        reader.compare(page)
+        captions["cross_check"](page, [])
+        self.assertNotIn("suggestions", page["caption_checks"][0])
+        self.assertEqual(captions["similarity"]("KIRMIZI!", "kırmızı"), 1)
+
+    def test_tail_flag_does_not_extend_or_invent_words(self):
+        page = {"segments": [{"end": 4.75, "text": "A"}], "overlaps": [{"end": 3.0}]}
+        audio["mark_tail"](page, 5)
+        self.assertTrue(page["segments"][0]["near_audio_end"])
+        self.assertNotIn("near_audio_end", page["overlaps"][0])
+        self.assertEqual(page["segments"][0]["text"], "A")
+
     def test_silence_does_not_load_models(self):
         config = dict(audio=1, start=0, end=34, step=10, count=4, mode="all", language="tr")
         pages = worker["audio_pages"]
-        blocks = iter((n * 16000, np.zeros(16000, dtype="float32")) for n in range(34))
+        blocks = iter((n * 16000, np.zeros((16000, 2), dtype="float32")) for n in range(34))
         with patch.dict(pages.__globals__, audio_blocks=lambda *_: blocks):
             result = list(pages(None, config))
         self.assertEqual(result, [{"audio_coverage": 1, "silence": True}] * 4)

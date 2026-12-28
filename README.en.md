@@ -6,7 +6,7 @@
   <img src="docs/playback.png" width="920" alt="Playing a frame counter test clip with speed controls visible">
 </div>
 
-## [0.7.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.7.0) · Who speaks when?
+## [0.8.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.8.0) · Overlapping voices and subtitle checks
 
 > $akis-video Review the whole video. Use numbered speakers, connect the dialogue to the action on screen and flag any uncertain passages.
 
@@ -16,10 +16,13 @@ Akış automatically divides the recording into sections. The [Codex skill](mcp/
 - Check progress, pause at section boundaries, resume on the same connection or cancel the scan.
 - Use high detail for fast menus and short transitions. Whisper Small transcribes speech. YAMNet estimates which sounds are present.
 - Akış retries gaps where it detects speech but gets no words. Remaining gaps include timestamps.
+- Akış checks the difference between stereo channels for speech overlapping the main conversation. Each candidate has its own timestamps and language. Mono or centrally mixed voices cannot be separated this way.
+- Compare speech with a selected embedded text track or bright centered captions in the picture. High detail runs a second audio pass and suggests changes supported by both sources. The first transcript stays intact.
+- Check both player and server versions in `akis_status`. Drop your player's `mpv.exe` onto `Codex-Bagla.cmd` to check changed paths and confirm a repair.
 - WeSpeaker groups similar voices within a scan. Short or overlapping lines may be unassigned or attributed incorrectly.
 - A shared video pauses on its final frame even in a playlist. Keep that window open to finish reading the scan.
 
-**Upgrading?** Update both the player and the [MCP add-on](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip). Extract the ZIP to the current add-on folder, rerun **Ses-Kur.cmd** for the new 27 MB model, refresh the skill and restart Codex. [Setup](#inspect-video-with-an-ai-assistant) · [Seven tools](mcp/README.md)
+**Upgrading?** Update both the player and the [MCP add-on](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip). Extract the ZIP to the current add-on folder, rerun **Ses-Kur.cmd** for the new 8 MB Latin OCR model, refresh the skill and restart Codex. [Setup](#inspect-video-with-an-ai-assistant) · [Seven tools](mcp/README.md)
 
 ### File and taskbar icons
 
@@ -45,7 +48,7 @@ Checks send no media paths or preferences. Local playback also works offline.
 
 On Windows 10 or 11 x64, run the per-user MSI or extract the full ZIP to a writable folder and launch `Akis.exe`. The playback engine is included. The files are unsigned. You can compare the SHA-256 hash of your download with [the published checksums](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt).
 
-**Upgrading from 0.4.1 or earlier** · Install 0.7.0 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
+**Upgrading from 0.4.1 or earlier** · Install 0.8.0 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
 
 <a id="windows"></a>
 ## Set Akış as your default player

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Offline speech and sound analysis for 16 kHz mono PCM from Akış."""
+"""Offline speech and sound analysis for 16 kHz PCM from Akış."""
 import csv
+from difflib import SequenceMatcher
 from functools import lru_cache
 import json
 import os
@@ -154,11 +155,86 @@ def sounds(samples, start, speech=None):
     return {"events": sorted(top, key=lambda e: e["start"])}
 
 
+def side_intervals(signal):
+    """Gate a separate pass on sustained speech, including neighboring quiet syllables."""
+    model, labels = sounds_model()
+    scores = model.run(["output_0"], {"waveform": signal})[0][:, labels.index("Speech")]
+    runs = []
+    for i in np.flatnonzero(scores >= .18):
+        t = int(i) * .48
+        if not runs or t - runs[-1][-1] > 1.45:
+            runs.append([])
+        runs[-1].append(t)
+    for hits in runs:
+        if len(hits) < 2 or max(scores[round(t / .48)] for t in hits) < .50:
+            continue
+        yield max(0, hits[0] - .1), min(len(signal) / RATE, hits[-1] + 1.4)
+
+
+def duplicate(text, nearby):
+    def key(s):
+        return "".join(c for c in s.casefold() if c.isalnum())
+    a, b = key(text), key(" ".join(nearby))
+    return not a or a in b or any(SequenceMatcher(None, a, key(t)).ratio() > .76 for t in nearby)
+
+
+def side_speech(side, offset, bounds, main):
+    """Isolate stereo difference and decode independently of the main language."""
+    if side is None:
+        return {"separation": "mono", "overlaps": []}
+    if not len(side) or float(np.std(side)) < .0005:
+        return {"separation": "no_side_signal", "overlaps": []}
+    # Avoid feeding the ASR synthetic zero padding at the end of a short audio track.
+    nonzero = np.flatnonzero(side)
+    signal = np.clip(side[:nonzero[-1]+1] * 5, -1, 1)
+    rows = []
+    if len(signal) < RATE // 3:
+        return {"separation": "no_side_signal", "overlaps": []}
+    for a, b in side_intervals(signal):
+        piece = signal[round(a * RATE):round(b * RATE)]
+        segments, info = speech_model().transcribe(
+            piece, language=None, beam_size=5, condition_on_previous_text=False,
+            word_timestamps=True, temperature=0, no_speech_threshold=None, vad_filter=False)
+        for seg in segments:
+            if (seg.avg_logprob < -1.2 or seg.compression_ratio > 2.4 or
+                    seg.no_speech_prob > .85 or not seg.words):
+                continue
+            words = [w for w in seg.words if bounds[0] <= offset + a + (w.start+w.end)/2 < bounds[1]]
+            if not words:
+                continue
+            start = round(max(bounds[0], offset + a + words[0].start), 3)
+            end = round(min(bounds[1], offset + a + words[-1].end), 3)
+            text = "".join(w.word for w in words).strip()
+            nearby = [r["text"] for r in main if r["start"] < end and r["end"] > start]
+            confidence = float(np.mean([w.probability for w in words]))
+            if not nearby or end <= start or confidence < .38 or duplicate(text, nearby):
+                continue
+            rows.append(dict(start=start, end=end, text=text, language=info.language,
+                             speaker=None, source="stereo_difference", uncertain=True,
+                             word_score=round(confidence, 3),
+                             _words=[(offset+a+w.start, offset+a+w.end, w.word) for w in words]))
+    return {"separation": "stereo_difference", "overlaps": rows}
+
+
+def mark_tail(page, audio_end):
+    """Avoid implying that the final word is complete at a media or query boundary."""
+    for rows in (page.get("segments"), page.get("overlaps")):
+        if rows and audio_end - rows[-1]["end"] <= .30:
+            rows[-1]["near_audio_end"] = True
+
+
 def main():
     os.environ["HF_HUB_OFFLINE"] = "1"
     task, offset, language = sys.argv[1:]
     start = float(offset)
-    samples = np.frombuffer(sys.stdin.buffer.read(30 * RATE * 2), dtype="<i2").astype(np.float32) / 32768
+    channels = 2 if task == "stereo_transcribe" else 1
+    samples = np.frombuffer(sys.stdin.buffer.read(30 * RATE * 2 * channels),
+                            dtype="<i2").astype(np.float32) / 32768
+    side = None
+    if channels == 2:
+        pair = samples.reshape(-1, 2)
+        samples = pair.mean(axis=1)
+        side = (pair[:, 0] - pair[:, 1]) * .5
     if samples.size == 0:
         raise ValueError("empty audio")
     if np.abs(samples).max() < .0001:
@@ -168,7 +244,12 @@ def main():
         result = sounds(samples, start)
     else:
         result = transcript(samples, start, language)
+        if channels == 2:
+            result.update(side_speech(side, start, (start, start + len(samples)/RATE), result["segments"]))
+            for row in result["overlaps"]:
+                row.pop("_words", None)
     result.update(start=round(start, 3), end=round(start + len(samples) / RATE, 3))
+    mark_tail(result, result["end"])
     print(json.dumps(result, ensure_ascii=True, allow_nan=False))
 
 

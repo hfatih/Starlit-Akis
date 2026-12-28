@@ -1,6 +1,6 @@
 # Third-party software
 
-Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.com/hfatih/Starlit-Akis/tree/v0.7.0) contains the Rust launcher, Lua interface, GLSL shader, configuration, Windows helpers and installer. Akış launches mpv as a separate process. The Windows binaries of mpv are unmodified.
+Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.com/hfatih/Starlit-Akis/tree/v0.8.0) contains the Rust launcher, Lua interface, GLSL shader, configuration, Windows helpers and installer. Akış launches mpv as a separate process. The Windows binaries of mpv are unmodified.
 
 ## Playback engine
 
@@ -16,7 +16,7 @@ The player and MCP archives contain no neural-network weights. The optional setu
 
 The installer also fetches [WeSpeaker VoxCeleb ResNet34](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34/tree/ff1ac5bca8ef11e90662b879aa923979e0bd277b) (Apache-2.0) from the model publisher for local speaker grouping. The model weights are not included in the ZIP.
 
-It downloads [Whisper Small](https://huggingface.co/Systran/faster-whisper-small) (MIT, [OpenAI Whisper](https://github.com/openai/whisper)) and the [YAMNet ONNX conversion and AudioSet labels](https://huggingface.co/zeropointnine/yamnet-onnx) (Apache-2.0, [Google YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet)). Revisions and model checksums are pinned in [setup_audio.py](https://github.com/hfatih/Starlit-Akis/blob/v0.7.0/mcp/setup_audio.py).
+It downloads [Whisper Small](https://huggingface.co/Systran/faster-whisper-small) (MIT, [OpenAI Whisper](https://github.com/openai/whisper)) and the [YAMNet ONNX conversion and AudioSet labels](https://huggingface.co/zeropointnine/yamnet-onnx) (Apache-2.0, [Google YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet)). Revisions and model checksums are pinned in [setup_audio.py](https://github.com/hfatih/Starlit-Akis/blob/v0.8.0/mcp/setup_audio.py).
 
 ## Launcher
 
@@ -28,3 +28,5 @@ It downloads [Whisper Small](https://huggingface.co/Systran/faster-whisper-small
 | [windows-registry, windows-result, windows-strings, windows-link, windows-sys, windows-targets and windows_x86_64_msvc](https://github.com/microsoft/windows-rs) | [MIT](licenses/windows-rs.txt) |
 
 The Rust standard library is provided under [MIT or Apache-2.0](https://github.com/rust-lang/rust/blob/master/COPYRIGHT). WiX Toolset 3.14.1 is used at build time to generate the MSI. Segoe UI and Segoe Fluent Icons are referenced from Windows and are not bundled.
+
+The optional local subtitle reader downloads [Latin PP-OCRv5 mobile recognition](https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/tree/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f) and its character dictionary from PaddlePaddle (Apache-2.0). These files are verified during setup and are not included in release archives.

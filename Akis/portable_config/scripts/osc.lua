@@ -350,7 +350,7 @@ local function share_audio()
 end
 mp.register_script_message("mcp-audio",share_audio)
 -- The check runs outside mpv and never touches the playing file.
-local update={version="0.7.0",state="idle"}
+local update={version="0.8.0",state="idle"}
 local function poll_update(manual)
     if update.busy or (not manual and not pref("updates")) then return end
     update.busy=true
@@ -807,9 +807,9 @@ local function rows_for(name)
     elseif name=="mcp" then
         toggle("Bu videoyu paylaş",sharing(),share_video)
         toggle("Ses analizine izin ver",audio_sharing(),share_audio)
-        row("Model kare ve altyazı alır.")
-        row("Ses açıksa konuşma metni")
-        row("ve ses etiketleri de iletilir.")
+        row("Kareler ve altyazılar paylaşılır.")
+        row("Ses izniyle konuşmalar ve")
+        row("ortam sesleri de incelenir.")
         row("Son karede paylaşım sürer.")
         row("Video değişince kapanır.")
         row("Kısayol","Ctrl+Alt+M")

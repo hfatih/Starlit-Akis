@@ -73,10 +73,21 @@ class Speakers:
             left = max(0, round((row["start"] - offset) * RATE))
             right = min(len(samples), round((row["end"] - offset) * RATE))
             clip = samples[left:right]
-            if len(clip) < .65 * RATE or np.abs(clip).max() < .001:
+            if len(clip) < .32 * RATE or np.abs(clip).max() < .001:
                 continue
             try:
-                row["speaker"] = self.match(embedding(clip), len(clip) / RATE)
+                vector = embedding(clip)
+                if len(clip) < .65 * RATE:
+                    # No new centroid from a short sound. Require a clear margin
+                    # over every other known voice, even after a turn change.
+                    scores = sorted(((float(vector @ c), i + 1) for i, c in
+                                     enumerate(self.centers)), reverse=True)
+                    if scores and scores[0][0] >= .45 and (
+                            len(scores) == 1 or scores[0][0] - scores[1][0] >= .14):
+                        row["speaker"] = scores[0][1]
+                        row["speaker_basis"] = "short_voice_match"
+                else:
+                    row["speaker"] = self.match(vector, len(clip) / RATE)
             except Exception:
                 # A damaged optional model must not discard the transcript.
                 self.status = "model_error"

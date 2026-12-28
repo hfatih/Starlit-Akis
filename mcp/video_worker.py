@@ -16,15 +16,20 @@ import numpy as np
 
 os.environ["HF_HUB_OFFLINE"] = "1"
 audio = runpy.run_path(str(Path(__file__).with_name("audio_worker.py")))
+captions = runpy.run_path(str(Path(__file__).with_name("captions.py")))
 RATE = audio["RATE"]
 
 
-def frames(stack, config, kind):
+def open_media(stack, config):
     # No playlists, network protocols or external references. Seeking once at
     # the beginning also works for recordings with a sparse TS keyframe index.
     options = {"protocol_whitelist": "file", "enable_drefs": "0",
                "format_whitelist": "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,mpegts,mpeg,avi,asf,flv,ogg,mxf"}
-    media = stack.enter_context(av.open(config["source"], options=options))
+    return stack.enter_context(av.open(config["source"], options=options))
+
+
+def frames(stack, config, kind):
+    media = open_media(stack, config)
     stream = getattr(media.streams, kind)[config[kind] - 1]
     stream.codec_context.thread_count = 2
     origin = (media.start_time or 0) / av.time_base
@@ -35,7 +40,7 @@ def frames(stack, config, kind):
             yield frame.time - origin, frame
 
 
-def video_samples(stack, config):
+def video_samples(stack, config, reader):
     next_time = config["start"]
     step = .125 if config["detail"] else 1 / 3
     previous = None
@@ -45,6 +50,8 @@ def video_samples(stack, config):
         if t + .0001 < next_time:
             continue
         next_time += max(1, math.floor((t - next_time) / step) + 1) * step
+        if reader:
+            reader.sample(t, frame)
         ratio = frame.width / frame.height
         width, height = (384, 216) if ratio >= 1 else (234, 416)
         scale = min(width / frame.width, height / frame.height)
@@ -98,18 +105,31 @@ def contact_sheet(samples):
 
 def audio_blocks(stack, config):
     resampler = av.AudioResampler(format="s16", layout="mono", rate=RATE)
+    stereo = av.AudioResampler(format="s16p", layout="stereo", rate=RATE)
+
+    def decode(raw):
+        # Retain the original mono resampling path for the primary transcript.
+        if raw is not None and len(raw.layout.channels) > 1 and config["mode"] != "sounds":
+            config["has_side"] = True
+        left_right = stereo.resample(raw) if config.get("has_side") else []
+        for i, frame in enumerate(resampler.resample(raw)):
+            mono = frame.to_ndarray().ravel().astype(np.float32) / 32768
+            side = np.zeros_like(mono)
+            if i < len(left_right) and left_right[i].samples == frame.samples:
+                l, r = left_right[i].to_ndarray().astype(np.float32)
+                side = (l - r) / 65536
+            yield np.column_stack((mono, side))
+
     next_time = 0
     for t, raw in frames(stack, config, "audio"):
         if t > config["end"]:
             break
         t = t if abs(next_time - t) > .05 else next_time
-        for frame in resampler.resample(raw):
-            pcm = frame.to_ndarray().ravel().astype(np.float32) / 32768
+        for pcm in decode(raw):
             yield round(t * RATE), pcm
             t += len(pcm) / RATE
         next_time = t
-    for frame in resampler.resample(None):
-        pcm = frame.to_ndarray().ravel().astype(np.float32) / 32768
+    for pcm in decode(None):
         yield round(next_time * RATE), pcm
         next_time += len(pcm) / RATE
 
@@ -124,7 +144,7 @@ def window(blocks, pending, start, end, discard=True):
             break
         if block[0] + len(block[1]) > left:
             pending.append(block)
-    result = np.zeros(right - left, dtype=np.float32)
+    result = np.zeros((right - left, 2), dtype=np.float32)
     covered = 0
     for offset, pcm in pending:
         a, b = max(left, offset), min(right, offset + len(pcm))
@@ -134,11 +154,10 @@ def window(blocks, pending, start, end, discard=True):
     return result, min(1, covered / max(1, right - left))
 
 
-def speech_page(result, start, end):
+def split_rows(segments, start, end, keep_timing=False):
     """Project a single transcription onto a page without repeating words."""
-    page = {key: result[key] for key in ("speaker_status", "retry", "language")}
     rows = []
-    for row in result["segments"]:
+    for row in segments:
         words = [(a, b, t) for a, b, t in row["_words"] if start <= (a + b) / 2 < end]
         if not words:
             continue
@@ -147,7 +166,17 @@ def speech_page(result, start, end):
                     end=round(min(row["end"], words[-1][1], end), 3),
                     text="".join(t for _, _, t in words).strip())
         if item["start"] < item["end"] and item["text"]:
+            if keep_timing:
+                item["_timing"] = words
             rows.append(item)
+    return rows
+
+
+def speech_page(result, start, end, keep_timing=False):
+    page = {key: result[key] for key in ("speaker_status", "retry", "language")}
+    rows = split_rows(result["segments"], start, end, keep_timing)
+    page.update(separation=result.get("separation", "mono"),
+                overlaps=split_rows(result.get("overlaps", []), start, end))
     page.update(segments=rows, recovered=sum(1 for r in rows if r.get("recovered")),
                 speech_gaps=[(max(a, start), min(b, end)) for a, b in result["speech_gaps"]
                              if a < end and b > start])
@@ -176,7 +205,7 @@ def audio_pages(stack, config):
             elif np.abs(core).max() < .0001:
                 page["silence"] = True
             else:
-                events = audio["sounds"](core, a, speech)
+                events = audio["sounds"](core[:, 0], a, speech)
                 if config["mode"] != "speech":
                     page.update(events)
             pages.append((a, b, page))
@@ -184,14 +213,38 @@ def audio_pages(stack, config):
         for a, b, page in pages:
             if speakers is not None and not (page.get("silence") or page.get("no_audio_samples")):
                 if result is None:
-                    result = audio["transcript"](pcm, left, config["language"],
+                    result = audio["transcript"](pcm[:, 0], left, config["language"],
                                                  (start, end), speakers, speech, keep_words=True)
-                page.update(speech_page(result, a, b))
+                    side = pcm[:, 1] if config.get("has_side") else None
+                    result.update(audio["side_speech"](side, left, (start, end), result["segments"]))
+                page.update(speech_page(result, a, b, keep_timing=config["mode"] == "all"))
+                if b >= config["end"] and pending:
+                    last_sample = (pending[-1][0] + len(pending[-1][1])) / RATE
+                    audio["mark_tail"](page, min(b, last_sample))
+                if config.get("detail") and config["mode"] == "all" and page["segments"]:
+                    # Use a different context and decoder for the second opinion.
+                    # Never pass OCR text to the speech model as a prompt.
+                    before = max(left, a - 2)
+                    clip = pcm[round((before-left)*RATE):round((b-left)*RATE), 0]
+                    review, _ = audio["recognize"](clip, before, result["language"] or config["language"],
+                                                  (a, b), retry=True)
+                    page["_review"] = review
             yield page
 
 
 def analyze(stack, config):
-    video = video_samples(stack, config) if config["video"] else iter(())
+    reader = None
+    if config["mode"] == "all":
+        stream = None
+        if config.get("subtitle_track"):
+            media = open_media(stack, config)
+            index = config["subtitle_track"] - 1
+            if 0 <= index < len(media.streams.subtitles):
+                selected = media.streams.subtitles[index]
+                if selected.codec_context.name in ("subrip", "srt", "ass", "ssa", "mov_text", "webvtt", "text"):
+                    stream = captions["subtitles"](media, selected, config["subtitle_delay"], config["start"])
+        reader = captions["Captions"](stream)
+    video = video_samples(stack, config, reader) if config["video"] else iter(())
     pages = audio_pages(stack, config) if config["audio"] else None
     upcoming = next(video, None)
     for index in range(config["count"]):
@@ -211,6 +264,9 @@ def analyze(stack, config):
                 page["no_video_samples"] = True
         if pages is not None:
             page.update(next(pages))
+        if reader:
+            reader.compare(page)
+            captions["cross_check"](page, page.pop("_review", []))
         print(json.dumps(page, allow_nan=False, separators=(",", ":")), flush=True)
 
 
