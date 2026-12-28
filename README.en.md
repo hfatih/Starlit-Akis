@@ -6,17 +6,20 @@
   <img src="docs/playback.png" width="920" alt="Playing a frame counter test clip with speed controls visible">
 </div>
 
-## [0.6.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.6.0) · Review an entire video with Codex
+## [0.7.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.7.0) · Who speaks when?
 
-> $akis-video Watch the shared video from start to finish. Explain the changes on screen, speech and background sounds with timestamps.
+> $akis-video Review the whole video. Use numbered speakers, connect the dialogue to the action on screen and flag any uncertain passages.
 
 Akış automatically divides the recording into sections. The [Codex skill](mcp/skills/akis-video/SKILL.md) reviews selected frames alongside time-aligned transcripts and sound events. Your playback position stays put.
 
 - Request the entire video or a specific interval in one call. Requests longer than 30 seconds run in the background.
 - Check progress, pause at section boundaries, resume on the same connection or cancel the scan.
 - Use high detail for fast menus and short transitions. Whisper Small transcribes speech. YAMNet estimates which sounds are present.
+- Akış retries gaps where it detects speech but gets no words. Remaining gaps include timestamps.
+- WeSpeaker groups similar voices within a scan. Short or overlapping lines may be unassigned or attributed incorrectly.
+- A shared video pauses on its final frame even in a playlist. Keep that window open to finish reading the scan.
 
-**Upgrading from 0.5.0?** Update the [MCP add-on](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) separately. The player updater leaves the add-on folder untouched. [Setup](#inspect-video-with-an-ai-assistant) · [Seven tools](mcp/README.md)
+**Upgrading?** Update both the player and the [MCP add-on](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip). Extract the ZIP to the current add-on folder, rerun **Ses-Kur.cmd** for the new 27 MB model, refresh the skill and restart Codex. [Setup](#inspect-video-with-an-ai-assistant) · [Seven tools](mcp/README.md)
 
 ### File and taskbar icons
 
@@ -42,7 +45,7 @@ Checks send no media paths or preferences. Local playback also works offline.
 
 On Windows 10 or 11 x64, run the per-user MSI or extract the full ZIP to a writable folder and launch `Akis.exe`. The playback engine is included. The files are unsigned. You can compare the SHA-256 hash of your download with [the published checksums](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt).
 
-**Upgrading from 0.4.1 or earlier** · Install 0.6.0 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
+**Upgrading from 0.4.1 or earlier** · Install 0.7.0 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
 
 <a id="windows"></a>
 ## Set Akış as your default player

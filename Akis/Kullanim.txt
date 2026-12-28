@@ -1,4 +1,4 @@
-AKIŞ  0.6.0    ·    Windows x64
+AKIŞ  0.7.0    ·    Windows x64
 
 Masaüstündeki Akış kısayolunu aç. Video aç düğmesiyle bir dosya seç,
 pencereye sürükle veya Son izlenen kartına bas.
@@ -113,6 +113,7 @@ veya Ctrl + Alt + M ile bu videonun paylaşımını açıp kapatabilirsin.
 Bağlı model, videonun herhangi bir anından kareleri ve o an görünen
 metin altyazısını isteyebilir. Başka videoya geçince paylaşım kapanır.
 Üstteki MCP düğmesine tıklayarak da paylaşımı durdurabilirsin.
+Paylaşılan video son karede durur. İnceleme bitene kadar pencereyi açık tut.
 
 Tam tarama için GitHub Releases sayfasından Starlit-Akis-MCP.zip dosyasını
 ayrıca indir. Ses-Kur.cmd ile analiz ortamını kur. Codex kullanıyorsan
@@ -122,6 +123,8 @@ Paylaşımı açtıktan sonra “$akis-video Bu videoyu baştan sona izle” yaz
 Akış sahneleri otomatik seçer. Normal modda 30, ayrıntılı modda 10 saniyelik
 bölümler işler. Kısa olaylar kaçabilir. Aynı bağlantıda duraklatıp sürdürebilirsin.
 Konuşma ve ortam sesleri için “Ses analizine izin ver” seçeneğini ayrıca aç.
+Konuşmacı tahminleri için Ses-Kur.cmd ile yeni modeli indir. Seslere tarama
+boyunca numara verilir. Metin eksikse Akış algılanan konuşmayı yeniden dener.
 Ham ses bilgisayarda kalır. İstemci, kareleri ve metinleri modele iletebilir.
 Ses parçası değiştiğinde ses iznini yeniden açman gerekir.
 

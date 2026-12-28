@@ -14,6 +14,12 @@ description: Akış’ta açık ve paylaşılan videoyu Codex ile izle. “Akı�
 - Her bölümde metnin ardından gelen görseli incele. Kareler soldan sağa, yukarıdan aşağıya, `frame_seconds` sırasındadır. `columns` sütun sayısını gösterir. Konuşma parçaları ve ses etiketleri de videonun başından itibaren saniye cinsindendir. Konuşulmayan sahneleri de kontrol et. Bölümler arasında olay akışını takip et.
 - Uzun işte okuduğun son bölüm numarasını ve zamanlı bulguları kısa ara notlar halinde tut. Mevcut iş `akis_status.analysis` içinde görünüyorsa aynı kapsam için sürdür. `action="pause"` bölüm sınırında durur, `resume` devam eder, `cancel` sonuçları siler. Başka kapsamda çalışan bir işi izinsiz silme. Kullanıcı durdurduysa kendiliğinden devam etme. İzin geri alınırsa, iş başarısız olursa veya istemci kapanırsa döngüyü durdur ve gerçekten gördüğün aralığı belirt.
 
+## Konuşmacılar ve eksik konuşma
+
+- `at_end` doğruysa video son karede durmuştur. Açık paylaşımda aynı işi okumaya devam et. İzinler kapalıysa eski verileri kullanma.
+- `speaker` doluysa “Konuşmacı 1” gibi bir etiket kullan. Numaraları yalnız aynı tarama içinde eşleştir. Boş değerde konuşmacı belirsizdir. Rol için bağımsız görüntü veya diyalog kanıtı ara. Kimlik çıkarma.
+- `recovered` işaretli bölümleri ve `speech_gaps` zamanlarını kontrol et. Eksik satırları uydurma. Gerekirse aynı iş bittikten sonra aralığı kısa bir `akis_transcribe` çağrısıyla denetle. `speaker_status` değeri `run_setup` veya `model_error` ise Ses-Kur.cmd ile kurulumun doğrulanması gerektiğini bildir.
+
 ## Ayrıntı ve kanıt
 
 Anlık soru için `akis_frame` kullan. Belirsiz bir yazıya veya harekete dönmek için `akis_frame(seconds=...)` ya da `akis_storyboard(start_seconds=..., end_seconds=..., count=...)` ile yakın zamanları incele. Bir kareden hareketin yönünü veya bir düğmenin etkisini çıkarma.

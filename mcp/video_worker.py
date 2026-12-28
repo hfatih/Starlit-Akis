@@ -114,9 +114,9 @@ def audio_blocks(stack, config):
         next_time += len(pcm) / RATE
 
 
-def window(blocks, pending, start, end):
+def window(blocks, pending, start, end, discard=True):
     left, right = round(start * RATE), round(end * RATE)
-    while pending and pending[0][0] + len(pending[0][1]) <= left:
+    while discard and pending and pending[0][0] + len(pending[0][1]) <= left:
         pending.popleft()
     while not pending or pending[-1][0] + len(pending[-1][1]) < right:
         block = next(blocks, None)
@@ -134,10 +134,65 @@ def window(blocks, pending, start, end):
     return result, min(1, covered / max(1, right - left))
 
 
+def speech_page(result, start, end):
+    """Project a single transcription onto a page without repeating words."""
+    page = {key: result[key] for key in ("speaker_status", "retry", "language")}
+    rows = []
+    for row in result["segments"]:
+        words = [(a, b, t) for a, b, t in row["_words"] if start <= (a + b) / 2 < end]
+        if not words:
+            continue
+        item = {k: v for k, v in row.items() if k != "_words"}
+        item.update(start=round(max(row["start"], words[0][0], start), 3),
+                    end=round(min(row["end"], words[-1][1], end), 3),
+                    text="".join(t for _, _, t in words).strip())
+        if item["start"] < item["end"] and item["text"]:
+            rows.append(item)
+    page.update(segments=rows, recovered=sum(1 for r in rows if r.get("recovered")),
+                speech_gaps=[(max(a, start), min(b, end)) for a, b in result["speech_gaps"]
+                             if a < end and b > start])
+    return page
+
+
+def audio_pages(stack, config):
+    """Decode a bounded 30 s block even when the visual pages are shorter."""
+    blocks = audio_blocks(stack, config)
+    pending = deque()
+    speakers = audio["Speakers"]() if config["mode"] != "sounds" else None
+    step = config["step"]
+    for first in range(0, config["count"], 30 // step):
+        start = config["start"] + first * step
+        end = min(start + 30, config["end"])
+        left = max(start - 2, config["start"])
+        pcm, _ = window(blocks, pending, left, end)
+        speech, pages = [], []
+        for index in range(first, min(first + 30 // step, config["count"])):
+            a = config["start"] + index * step
+            b = min(a + step, end)
+            core, coverage = window(iter(()), pending, a, b, discard=False)
+            page = {"audio_coverage": round(coverage, 3)}
+            if not core.size or coverage == 0:
+                page["no_audio_samples"] = True
+            elif np.abs(core).max() < .0001:
+                page["silence"] = True
+            else:
+                events = audio["sounds"](core, a, speech)
+                if config["mode"] != "speech":
+                    page.update(events)
+            pages.append((a, b, page))
+        result = None
+        for a, b, page in pages:
+            if speakers is not None and not (page.get("silence") or page.get("no_audio_samples")):
+                if result is None:
+                    result = audio["transcript"](pcm, left, config["language"],
+                                                 (start, end), speakers, speech, keep_words=True)
+                page.update(speech_page(result, a, b))
+            yield page
+
+
 def analyze(stack, config):
     video = video_samples(stack, config) if config["video"] else iter(())
-    blocks = audio_blocks(stack, config) if config["audio"] else None
-    pending = deque()
+    pages = audio_pages(stack, config) if config["audio"] else None
     upcoming = next(video, None)
     for index in range(config["count"]):
         if sys.stdin.buffer.readline() != b"next\n":
@@ -154,23 +209,8 @@ def analyze(stack, config):
                 page.update(contact_sheet(samples))
             else:
                 page["no_video_samples"] = True
-        if blocks is not None:
-            # Whisper sees one second of context on either side. Each word is
-            # owned by exactly the interval containing its midpoint.
-            left = max(start - 1, config["start"])
-            right = min(end + 1, config["end"])
-            pcm, coverage = window(blocks, pending, left, right)
-            page["audio_coverage"] = round(coverage, 3)
-            core = pcm[round((start-left)*RATE):round((end-left)*RATE)]
-            if core.size < 1 or coverage == 0:
-                page["no_audio_samples"] = True
-            elif np.abs(core).max() < .0001:
-                page["silence"] = True
-            else:
-                if config["mode"] != "sounds":
-                    page.update(audio["transcript"](pcm, left, config["language"], (start, end)))
-                if config["mode"] != "speech":
-                    page.update(audio["sounds"](core, start))
+        if pages is not None:
+            page.update(next(pages))
         print(json.dumps(page, allow_nan=False, separators=(",", ":")), flush=True)
 
 

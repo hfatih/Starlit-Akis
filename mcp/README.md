@@ -4,7 +4,7 @@ Akış’ta paylaştığın videoyu tek bir kareden başlayarak veya baştan son
 
 ## Kurulum
 
-1. Windows x64 için [Akış 0.5.0 veya daha yenisini](https://github.com/hfatih/Starlit-Akis/releases/latest) kur. [MCP ZIP dosyasını](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) kalıcı bir klasöre çıkar. Oynatıcı güncellemesi bu klasöre dokunmaz.
+1. Windows x64 için [Akış 0.7.0 veya daha yenisini](https://github.com/hfatih/Starlit-Akis/releases/latest) kur. [MCP ZIP dosyasını](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) kalıcı bir klasöre çıkar. Oynatıcı güncellemesi bu klasöre dokunmaz.
 2. Python 3.10+ ve Windows Python başlatıcısını kur. Tam tarama ve ses için **Python 3.11–3.13 x64** gerekir. Tek sürümle çalışmak için Python 3.13 x64 seçebilirsin.
 3. Codex CLI kuruluysa **Codex-Bagla.cmd** dosyasını çalıştır. Taşınabilir Akış kullanıyorsan Akış’ın kendi `mpv.exe` dosyasını komut dosyasının üzerine sürükle. Bağlantı kişisel Codex profiline eklenir. Mevcut `akis` kaydının üzerine yazılmaz. Codex’i yeniden başlat.
 4. **Tam video taraması veya ses analizi** için **Ses-Kur.cmd** dosyasını çalıştır. İlk kurulum PyPI üzerinden ayrı bir Python ortamı kurar ve Hugging Face’ten yaklaşık 500 MB model verisi indirir. Bağımlılıklar için ayrıca alan gerekir. Modellerin SHA-256 değerleri doğrulanır. Analiz CPU’da çevrimdışı çalışır. Mikrofon, ekran kaydı, sistem sesleri ve harici FFmpeg kurulumu gerekmez.
@@ -42,9 +42,26 @@ Başka bir stdio MCP istemcisinde aşağıdaki yolları kendi kurulumuna göre d
 | `akis_analyze` | Videonun tamamı veya seçilen aralık için arka planda tek bir tarama başlatır. Başlangıç, bitiş, bölüm sayısı ve `job_id` döner. |
 | `akis_analysis` | Aynı bağlantıda ilerlemeyi gösterir, bölümleri görsellerle getirir, duraklatır, sürdürür veya iptal eder. |
 
+## Konuşmacılar ve eksik replikler
+
+Bir konuşmanın tamamı için tek bir `akis_analyze` işi başlat. Dil belliyse örneğin `{"mode":"all","language":"tr","detail":"high"}` kullan.
+
+| Alan | Yorum |
+| --- | --- |
+| `segments[].speaker` | 1’den başlayan tahmini ses grubu. Belirsizse `null`. Numaralar aynı işin sayfalarında korunur. Yeni bir istek başka numaralar verebilir. |
+| `speaker_status` | `ready` model hazır, `run_setup` model eksik, `model_error` model çalışmadı. Son ikisinde **Ses-Kur.cmd** ile kurulumu doğrula. Döküm çalışmaya devam eder. |
+| `retry`, `recovered` | Tekrar deneme yapıldı mı ve kaç metin parçası geri geldi. Kurtarılan her parçada `recovered: true` bulunur. |
+| `speech_gaps` | Konuşma algılanmasına rağmen metni boş kalan aralıklar. Her çiftin ilk değeri başlangıç, ikincisi bitiş saniyesidir. |
+
+YAMNet sürekli konuşma algılarken Whisper yaklaşık bir saniye veya daha uzun bir boşluk bırakırsa ikinci geçiş sessizlik filtresini kapatır. Yalnızca konuşma sinyaliyle örtüşen adaylar eklenir. Bir cümle kısmen yanlış yazılmışsa bu kontrol hatayı kaçırabilir. Sesler üst üste bindiğinde, kısa yanıtlarda ve gürültüde etiketler değişebilir. Ayrı ses kanalları üretilmez. Model gerçek adları belirlemez. Sesleri karşılaştıran vektörler yalnızca tarama işleminin belleğinde tutulur.
+
+## Video bittiğinde
+
+0.7.0 oynatıcı etkin paylaşım süresince son karede durur. `akis_status` yanıtında `at_end` ve eklentinin `mcp_version` alanlarını kontrol et. Pencereyi ve MCP istemcisini açık bırak. Bitişte zaman belirtmezsen `akis_frame` son çeyrek saniyeden bir kareyi, ses araçları ise istenen uzunluktaki son aralığı kullanır. Videoyu değiştirirsen, oynatıcıyı kapatırsan veya paylaşımı geri alırsan yeni izin gerekir. Eklenti, bağlantı kesildikten sonra geçmiş taramaları geri getirmez.
+
 ## Videoyu baştan sona inceleme
 
-Tam tarama için **0.6.0 MCP eklentisi** gerekir. Oynatıcı 0.5.0 veya daha yenisi olabilir. 0.5.0 eklentisini kullanıyorsan [yeni MCP ZIP’ini](https://github.com/hfatih/Starlit-Akis/releases/download/v0.6.0/Starlit-Akis-MCP.zip) indir ve mevcut eklenti dosyalarını güncelle. Görsel tarama da **Ses-Kur.cmd** ile hazırlanan yerel Python ortamını kullanır. Ses iznini kapalı tutabilirsin.
+[0.7.0 MCP ZIP’ini](https://github.com/hfatih/Starlit-Akis/releases/download/v0.7.0/Starlit-Akis-MCP.zip) mevcut klasöre çıkar. **Ses-Kur.cmd** dosyasını yeniden çalıştır. Daha önce indirilen modellerin özetleri doğruysa yalnızca yeni WeSpeaker modeli eklenir. Görsel tarama da aynı Python ortamını kullanır. Ses iznini kapalı tutabilirsin.
 
 ZIP içindeki `skills\akis-video` klasörünü [SKILL.md](skills/akis-video/SKILL.md) ve `agents` alt klasörüyle birlikte `%USERPROFILE%\.codex\skills\` içine kopyala. Özel bir `CODEX_HOME` varsa onun `skills` dizinini kullan. Son yol `skills\akis-video\SKILL.md` olmalı. Codex’i yeniden başlat, videoyu paylaş ve şunu yaz.
 
@@ -57,7 +74,7 @@ MCP istemcilerinde aynı işi doğrudan başlatmak için aşağıdaki akışı k
 3. `next_index` değerini sonraki çağrının `index` alanına aktar. Yeni bölüm henüz hazır değilse aynı dizin tekrar döner. İstek başına 1–3 bölüm alınabilir. Tüm sonuçlar okunduğunda `next_index` boş, `status` ise `complete` olur. Durum `failed` ise tarama tamamlanmamıştır.
 4. İş kimliğini `akis_status` ile de görebilirsin. `action` seçenekleri `read`, `status`, `pause`, `resume`, `cancel`. Duraklatma bölüm sonunda etkili olur. İptal, sonuçları da temizler. Yeni tarama önceki tamamlanmış işin yerini alır.
 
-Normal mod saniyede yaklaşık 3 örnekle 30 saniyelik bölümler üretir. `detail="high"` saniyede yaklaşık 8 örnek ve 10 saniyelik bölümler kullanır. Her bölümden en fazla dokuz kare seçilir. Codex bu görselleri inceleyip konuşma ve seslerle ilişkilendirir. Kısa geçişler kaçabilir. Ayrıntı için `akis_frame` veya daha kısa bir aralık kullan.
+Normal mod saniyede yaklaşık 3 örnekle 30 saniyelik bölümler üretir. `detail="high"` saniyede yaklaşık 8 örnek ve 10 saniyelik bölümler kullanır. Her bölümden en fazla dokuz kare seçilir. Ayrıntılı modda da konuşma 30 saniyelik gruplarda çözümlenir ve sözcükler zamanlarına göre 10 saniyelik sayfalara dağıtılır. Codex bu görselleri inceleyip konuşma ve seslerle ilişkilendirir. Kısa geçişler kaçabilir. Ayrıntı için `akis_frame` veya daha kısa bir aralık kullan.
 
 `start_seconds` ve `duration_seconds` ile belirli bir aralık seçebilirsin. `akis_transcribe` ve `akis_sounds` başlangıç verilmezse mevcut konumdan 15 saniye alır. 30 saniyeye kadar sonuç doğrudan döner. Daha uzun isteklerde `job_id` ile aynı sayfalama akışı başlar. Uzun videolarda tarama süresi donanıma, çözünürlüğe ve konuşma yoğunluğuna bağlıdır.
 

@@ -187,12 +187,12 @@ unsigned int GetDriveTypeW(const wchar_t*);
 ]]
 local bridge,utils={},require "mp.utils"
 local mapping,header,timer,source,fullpath,session
-local audio_session,audio_track
+local audio_session,audio_track,old_keep,old_pause
 local function embedded_audio()
     if mp.get_property_bool("current-tracks/audio/external",true) then return nil end
     return mp.get_property_number("current-tracks/audio/id")
 end
-local function stop_share()
+local function stop_share(restore)
     audio_session,audio_track=nil,nil
     if timer then timer:kill();timer=nil end
     if header then
@@ -202,6 +202,13 @@ local function stop_share()
         header=nil
     end
     if mapping then kernel.CloseHandle(mapping);mapping=nil end
+    -- File-local options reset automatically on unload. Explicit revocation
+    -- restores the user's previous EOF behaviour only for this same file.
+    if restore==true and source==mp.get_property("path") and old_keep then
+        mp.set_property("file-local-options/keep-open-pause",old_pause)
+        mp.set_property("file-local-options/keep-open",old_keep)
+    end
+    old_keep,old_pause=nil,nil
     source,fullpath,session=nil,nil,nil
 end
 local function publish()
@@ -214,11 +221,12 @@ local function publish()
         session=session, tick=tonumber(kernel.GetTickCount64()), pid=tonumber(pid),
         path=fullpath, track=mp.get_property_number("vid"),
         position=mp.get_property_number("time-pos"), duration=mp.get_property_number("duration"),
-        paused=mp.get_property_bool("pause"), fps=mp.get_property_number("container-fps"),
+        eof=mp.get_property_bool("eof-reached",false), paused=mp.get_property_bool("pause"),
+        fps=mp.get_property_number("container-fps"),
         width=mp.get_property_number("width"), height=mp.get_property_number("height"),
         subtitle=#sub<=8192 and sub or ""
     })
-    if not json or #json>65528 then stop_share();return end
+    if not json or #json>65528 then stop_share(true);return end
     -- Odd revisions are in progress. Readers verify the same even revision twice.
     header[0]=header[0]+1
     header[1]=#json
@@ -241,7 +249,7 @@ function bridge.toggle_audio()
     return "MCP  ·  Konuşma metni ve ses etiketleri paylaşılabilir"
 end
 function bridge.toggle()
-    if header then stop_share();return "MCP paylaşımı durdu" end
+    if header then stop_share(true);return "MCP paylaşımı durdu" end
     local p=mp.get_property("path","")
     if p=="" or p:find("://",1,true) or not mp.get_property_number("width") then
         return "Önce yerel bir video aç"
@@ -262,6 +270,10 @@ function bridge.toggle()
     source,fullpath,session=p,full,tostring(pid).."-"..tostring(mp.get_time())
     publish()
     if not header then return "Video bilgileri okunamadı" end
+    old_keep=mp.get_property("keep-open","no")
+    old_pause=mp.get_property("keep-open-pause","yes")
+    mp.set_property("file-local-options/keep-open","always")
+    mp.set_property("file-local-options/keep-open-pause","yes")
     timer=mp.add_periodic_timer(.2,publish)
     return "MCP açık  ·  Bu videonun kareleri ve altyazısı paylaşılabilir"
 end

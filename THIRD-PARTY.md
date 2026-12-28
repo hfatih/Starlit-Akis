@@ -1,6 +1,6 @@
 # Third-party software
 
-Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.com/hfatih/Starlit-Akis/tree/v0.6.0) contains the Rust launcher, Lua interface, GLSL shader, configuration, Windows helpers and installer. Akış launches mpv as a separate process. The Windows binaries of mpv are unmodified.
+Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.com/hfatih/Starlit-Akis/tree/v0.7.0) contains the Rust launcher, Lua interface, GLSL shader, configuration, Windows helpers and installer. Akış launches mpv as a separate process. The Windows binaries of mpv are unmodified.
 
 ## Playback engine
 
@@ -14,7 +14,9 @@ The whole-video worker uses [PyAV](https://github.com/PyAV-Org/PyAV) (BSD-3-Clau
 
 The player and MCP archives contain no neural-network weights. The optional setup script installs [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [NumPy](https://numpy.org/) (BSD-3-Clause) and their dependencies in a user-specific environment.
 
-It downloads [Whisper Small](https://huggingface.co/Systran/faster-whisper-small) (MIT, [OpenAI Whisper](https://github.com/openai/whisper)) and the [YAMNet ONNX conversion and AudioSet labels](https://huggingface.co/zeropointnine/yamnet-onnx) (Apache-2.0, [Google YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet)). Revisions and model checksums are pinned in [setup_audio.py](https://github.com/hfatih/Starlit-Akis/blob/v0.6.0/mcp/setup_audio.py).
+The installer also fetches [WeSpeaker VoxCeleb ResNet34](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34/tree/ff1ac5bca8ef11e90662b879aa923979e0bd277b) (Apache-2.0) from the model publisher for local speaker grouping. The model weights are not included in the ZIP.
+
+It downloads [Whisper Small](https://huggingface.co/Systran/faster-whisper-small) (MIT, [OpenAI Whisper](https://github.com/openai/whisper)) and the [YAMNet ONNX conversion and AudioSet labels](https://huggingface.co/zeropointnine/yamnet-onnx) (Apache-2.0, [Google YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet)). Revisions and model checksums are pinned in [setup_audio.py](https://github.com/hfatih/Starlit-Akis/blob/v0.7.0/mcp/setup_audio.py).
 
 ## Launcher
 

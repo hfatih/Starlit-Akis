@@ -21,11 +21,17 @@ mp.add_periodic_timer(.05,function()
     local action=f:read("*l");f:close();os.remove("action")
     if action=="share" then mp.commandv("keypress","Ctrl+Alt+m")
     elseif action=="audio" then mp.commandv("script-message-to","osc","mcp-audio")
+    elseif action=="eof" then
+        mp.commandv("seek",mp.get_property_number("duration")-.45,"absolute+exact")
+        mp.set_property_bool("pause",false)
+    elseif action=="restart" then
+        mp.set_property_bool("pause",true)
+        mp.commandv("seek",2.5,"absolute+exact")
     elseif action=="play" then mp.set_property_bool("pause",false)
     elseif action=="next" then mp.commandv("playlist-next")
     elseif action=="quit" then mp.commandv("quit") end
 end)
-mp.add_timeout(240,function()mp.commandv("quit")end)
+mp.add_timeout(1200,function()mp.commandv("quit")end)
 """
 
 
@@ -39,7 +45,7 @@ def until(fn, condition=bool):
     raise AssertionError(f"Timed out, last response: {str(value)[:240]}")
 
 
-def exercise(folder, proc, server, test_audio):
+def exercise(folder, proc, server, test_audio, full):
     def rpc(method, params=None):
         request = dict(jsonrpc="2.0", id="test", method=method, params=params or {})
         server.stdin.write(json.dumps(request) + "\n")
@@ -91,6 +97,7 @@ def exercise(folder, proc, server, test_audio):
     assert before["paused"] and abs(before["position"] - 2.5) < .1, before
     assert before["subtitle"] == "Akış · Çığ Şölen", before
     assert "path" not in before and "pid" not in before
+    assert before["mcp_version"] == "0.7.0" and not before["at_end"]
     print("PASS shortcut, media metadata, Unicode subtitles", ascii(before))
     current = image(call("akis_frame")["result"]["content"][1])
     later = image(call("akis_frame", seconds=7)["result"]["content"][1])
@@ -175,10 +182,55 @@ def exercise(folder, proc, server, test_audio):
         print("PASS audio withdrawn mid-request, video consent preserved")
         action("audio")
         until(status, lambda v: v and v["audio_shared"])
+        if full:
+            action("eof")
+            until(status, lambda s: s and s["at_end"] and s["audio_shared"])
+            tail, _ = run_tool("akis_sounds", duration_seconds=3)
+            assert abs(tail["start"] - max(0, before["duration"]-3)) < .01
+            scan, _ = run_tool("akis_analyze", mode="all", detail="high", language="tr")
+            cursor, speakers, recovered = 0, set(), 0
+            while cursor is not None:
+                info, parts = run_tool("akis_analysis", job_id=scan["job_id"], index=cursor,
+                                       limit=2, wait_seconds=20)
+                assert info["status"] in ("running", "complete"), info
+                for part in parts:
+                    if part["type"] == "image":
+                        image(part)
+                        continue
+                    page = json.loads(part["text"])
+                    assert page["index"] == cursor and page.get("frame_seconds")
+                    assert "audio_coverage" in page and not page.get("no_audio_samples")
+                    if "segments" in page:
+                        assert page["speaker_status"] == "ready", page["speaker_status"]
+                        recovered += page["recovered"]
+                        for row in page["segments"]:
+                            assert page["start"] <= row["start"] < row["end"] <= page["end"] + .001
+                            if row["speaker"] is not None:
+                                speakers.add(row["speaker"])
+                        print("PAGE", cursor, "gaps", page["speech_gaps"], "segments",
+                              [(r["start"], r["speaker"], r["text"]) for r in page["segments"]])
+                    cursor += 1
+                if info["next_index"] is None:
+                    assert info["status"] == "complete" and cursor == scan["total"]
+                else:
+                    assert info["next_index"] == cursor
+                cursor = info["next_index"]
+            assert status()["at_end"] and status()["audio_shared"]
+            print("PASS scan at EOF", scan["total"], "pages, voices", sorted(speakers), "recovered", recovered)
+            action("restart")
+            until(status, lambda s: s and not s["at_end"])
     action("share")
     until(status, lambda x: x is None)
     action("share")
     assert not until(status)["audio_shared"]
+    action("eof")
+    ended = until(status, lambda s: s and s["at_end"] and s["paused"])
+    assert not ended["audio_shared"]
+    image(call("akis_frame", seconds=1)["result"]["content"][1])
+    image(call("akis_frame")["result"]["content"][1])
+    action("restart")
+    until(status, lambda s: s and not s["at_end"] and abs(s["position"]-2.5)<.1)
+    print("PASS shared file held at EOF even with a next item, frame and restart")
     action("play")
     until(status, lambda s: s and not s["paused"] and s["position"] > before["position"])
     server.stdin.write(json.dumps(dict(jsonrpc="2.0", id="stop-test", method="tools/call",
@@ -203,7 +255,7 @@ def exercise(folder, proc, server, test_audio):
     print("PASS revocation, next file, exit")
 
 
-def run(folder, player, clip, test_audio):
+def run(folder, player, clip, test_audio, full):
     config = folder / "portable_config"
     config.mkdir()
     (config / "scripts").mkdir()
@@ -227,7 +279,7 @@ def run(folder, player, clip, test_audio):
     with sp.Popen(mcp, stdin=sp.PIPE, stdout=sp.PIPE, text=True, encoding="utf8", **common) as server:
         with sp.Popen(cmd, **common) as proc:
             try:
-                exercise(folder, proc, server, test_audio)
+                exercise(folder, proc, server, test_audio, full)
             except Exception:
                 log = (folder / "probe.log").read_text(encoding="utf8", errors="replace")
                 print("\n".join(l[:230] for l in log.splitlines() if any(
@@ -244,6 +296,8 @@ if __name__ == "__main__":
     parser.add_argument("--player", type=Path, required=True)
     parser.add_argument("--clip", type=Path, required=True)
     parser.add_argument("--audio", action="store_true", help="Require speech and sound events in the first 10s")
+    parser.add_argument("--full", action="store_true",
+                        help="Also run a full audio/visual scan at EOF on this test clip")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="akis-mcp-") as tmp:
-        run(Path(tmp), args.player.resolve(strict=True), args.clip.resolve(strict=True), args.audio)
+        run(Path(tmp), args.player.resolve(strict=True), args.clip.resolve(strict=True), args.audio or args.full, args.full)
