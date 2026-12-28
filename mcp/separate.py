@@ -104,3 +104,23 @@ def analyze(mono, start, transcribe, sounds_model):
     except Exception:
         # Optional analysis must never drop the main transcription.
         return {"separator_status": "model_error", "voice_pairs": pairs}
+
+
+def compare(page):
+    """Attach evidence from independent stereo and mono paths without counting twice."""
+    for pair in page.get("voice_pairs", []):
+        for stream in pair["streams"]:
+            matches = [row for row in page.get("overlaps", [])
+                       if row["language"] == stream["language"] and
+                       min(pair["end"], row["end"]) - max(pair["start"], row["start"]) >= .1]
+            if not matches:
+                continue
+            def tokens(s):
+                return ["".join(c for c in w.casefold() if c.isalnum()) for w in s.split()]
+            x = tokens(stream["text"])
+            y = tokens(" ".join(r["text"] for r in matches))
+            align = SequenceMatcher(None, x, y, autojunk=False)
+            words = [x[i:i+n] for i, _, n in align.get_matching_blocks() if n]
+            stream["stereo_check"] = dict(
+                status="match" if x == y else "partial" if words else "different",
+                shared_words=[w for group in words for w in group if w])

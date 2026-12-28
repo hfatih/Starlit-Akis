@@ -6,9 +6,11 @@
   <img src="docs/playback.png" width="920" alt="Playing a frame counter test clip with speed controls visible">
 </div>
 
-## [0.9.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.9.0) · Review overlapping speech and on-screen speakers
+## [0.10.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.10.0) · Follow speech across scene and audio boundaries
 
-**The player now updates the MCP server.** Once the 0.9.0 connector is installed, one player update brings in both components. Your Codex configuration, preferences, bookmarks, resume positions and downloaded models stay in place. Finish active scans before upgrading and share the video again afterwards.
+Akış checks words on both sides of a decoding boundary and retries missed speech in shorter windows. It compares overlapping voices against stereo evidence, reads thick captions twice and can flag a Turkish question particle that changes the meaning of a line. For clear face tracks, it estimates a possible audio and mouth movement offset. The estimate never changes your playback settings.
+
+**From 0.9.0** · The in-player update includes the server. To get the new connector, skill and optional model installer, extract the [MCP ZIP](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) in place and refresh the skill. **Turbo-Kur.cmd** downloads about 1.62 GB for Whisper Large-v3 Turbo plus about 1.3 GB if NVIDIA packages are missing. CUDA automatically selects the installed Turbo model. Small remains available on GPU and CPU. The updated skill can open a fresh connection for a stale Codex session without changing permissions.
 
 > $akis-video Review the whole video. Use numbered speakers, connect the dialogue to the action on screen and flag any uncertain passages.
 
@@ -16,7 +18,7 @@ Akış automatically divides the recording into sections. The [Codex skill](mcp/
 
 - Request the entire video or a specific interval in one call. Requests longer than 30 seconds run in the background.
 - Check progress, pause at section boundaries, resume on the same connection or cancel the scan.
-- Use high detail for fast menus and short transitions. Whisper Small transcribes speech. YAMNet estimates which sounds are present.
+- Use high detail for fast menus and short transitions. Whisper transcribes speech. YAMNet estimates which sounds are present.
 - Akış retries gaps where it detects speech but gets no words. Remaining gaps include timestamps.
 - In high detail, Conv-TasNet estimates two speech sources even from mono audio. Akış transcribes each candidate and separately checks stereo differences. Crosstalk can still produce misleading words.
 - YuNet locates facial landmarks. Akış compares mouth motion with nearby movement during each line. A clear candidate includes a timestamp and a box. Dubbing, games and camera motion can mislead this estimate.
@@ -52,7 +54,7 @@ Checks send no media paths or preferences. Local playback also works offline.
 
 On Windows 10 or 11 x64, run the per-user MSI or extract the full ZIP to a writable folder and launch `Akis.exe`. The playback engine is included. The files are unsigned. You can compare the SHA-256 hash of your download with [the published checksums](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt).
 
-**Upgrading from 0.4.1 or earlier** · Install 0.9.0 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
+**Upgrading from 0.4.1 or earlier** · Install 0.10.0 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
 
 <a id="windows"></a>
 ## Set Akış as your default player

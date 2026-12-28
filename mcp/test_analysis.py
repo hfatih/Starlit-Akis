@@ -15,6 +15,84 @@ audio = worker["audio"]
 
 
 class AnalysisChecks(unittest.TestCase):
+    def test_ocr_ensemble_prefers_clean_stroked_caption(self):
+        captions = worker["captions"]
+        calls = iter([("garau", .84), ("garaj", .90)])
+        with patch.dict(captions["recognize"].__globals__, _recognize_once=lambda _: next(calls)):
+            value, score = captions["recognize"](np.full((48, 96), 255, dtype="uint8"))
+        self.assertEqual((value, score), ("garaj", .90))
+
+    def test_model_choice_and_cuda_fallback(self):
+        import os
+        backend = runpy.run_path(str(Path(__file__).with_name("backend.py")))
+        choose = backend["model"]
+        def load(path, device):
+            if path.name == "large-v3-turbo":
+                raise RuntimeError("not enough VRAM")
+            return path.name, device
+        with patch.dict(os.environ, AKIS_MODEL="auto", AKIS_DEVICE="auto"), patch.object(Path, "is_file", return_value=True):
+            with patch.dict(backend["stats"].__globals__, cuda_ready=lambda: True, load_whisper=load):
+                self.assertEqual(choose(), ("small", "cuda"))
+                self.assertEqual(backend["stats"]()["model_fallback"], "turbo_initialization")
+                choose.cache_clear()
+                os.environ["AKIS_DEVICE"] = "cpu"
+                self.assertEqual(choose(), ("small", "cpu"))
+
+    def test_turkish_hint_requires_independent_visible_question(self):
+        hint = worker["captions"]["question_hint"]
+        words = [dict(start=1, end=1.2, text="sıkıntı", score=.9),
+                 dict(start=1.3, end=1.5, text="mi.var", score=.81)]
+        self.assertEqual(hint("Bir sıkıntım var.", words)["candidate"], "sıkıntı mı var?")
+        self.assertIsNone(hint("Bir sorunum var.", words))
+        words[1]["text"] = "var"
+        self.assertIsNone(hint("Bir sıkıntım var.", words))
+
+    def test_sync_rejects_flat_audio_and_detects_known_lag(self):
+        sync = worker["Motion"].attach.__globals__["sync"]
+        levels = np.random.default_rng(8).uniform(0, 6, 120)
+        delta = np.abs(np.diff(levels, prepend=levels[0]))
+        group = [(i*.05+.16, 1, delta[i-1:i+2].mean()*5, []) for i in range(8, 107, 3)]
+        self.assertIsNone(sync(group, np.ones(120), 0))
+        self.assertEqual(sync(group, levels, 0)["lag_ms"], 100)
+
+    def test_stereo_check_marks_disagreement_without_rewriting_words(self):
+        stream = dict(text="Hello friend", language="en")
+        page = dict(voice_pairs=[dict(start=1, end=2, streams=[stream])],
+                    overlaps=[dict(start=1, end=2, text="Hello there", language="en")])
+        audio["separate"]["compare"](page)
+        self.assertEqual(stream["stereo_check"]["shared_words"], ["hello"])
+        self.assertEqual(stream["text"], "Hello friend")
+
+    def test_decoder_keeps_phrases_joined_at_commas(self):
+        from types import SimpleNamespace as Obj
+        words = [Obj(start=0, end=.2, word=" Bir"), Obj(start=.2, end=.4, word=" sıkıntım,"),
+                 Obj(start=.4, end=.6, word=" var"), Obj(start=.6, end=.8, word=" mı?")]
+        with patch.dict(audio["recognize"].__globals__, transcribe=lambda *a, **k: (
+                [Obj(words=words, no_speech_prob=.1, avg_logprob=-.1, compression_ratio=1)], Obj(language="tr"))):
+            rows, _ = audio["recognize"](np.zeros(16000), 0, "tr", (0, 1))
+        self.assertEqual([r["text"] for r in rows], ["Bir sıkıntım, var mı?"])
+
+    def test_continuity_needs_agreement_and_acoustic_evidence(self):
+        voices = audio["Speakers"]()
+        voices.status = "ready"
+        for last, expected in (([1., 0.], 1), ([0., 1.], None)):
+            voices.centers = list(np.eye(2))
+            vectors = iter(map(np.array, [[1., 0.], [.26, .12], last]))
+            rows = [dict(start=t, end=t+.55) for t in (0, .7, 1.4)]
+            with patch.dict(voices.label.__globals__, embedding=lambda _: next(vectors)):
+                voices.label(np.ones(32000), 0, rows)
+            self.assertEqual(rows[1]["speaker"], expected)
+
+    def test_boundary_review_keeps_missing_words_once(self):
+        review = [dict(start=29.7, end=31, text="Nereye gidiyorsun?",
+                       _words=[(29.7, 29.95, "Nereye"), (30.1, 31, " gidiyorsun?")])]
+        pages = []
+        for left in (0, 30):
+            rows = []
+            audio["bridge"](rows, 30, review, (left, left+30))
+            pages += worker["split_rows"](rows, left, left+30)
+        self.assertEqual([row["text"] for row in pages], ["Nereye", "gidiyorsun?"])
+
     def test_recovery_requires_speech_and_does_not_duplicate_text(self):
         original = {"start": 0, "end": 1, "text": "Bir"}
         missing = {"start": 1.1, "end": 2.8, "text": "İki"}
@@ -203,6 +281,10 @@ class AnalysisChecks(unittest.TestCase):
                     rt.updater.write_bytes(b"updated fixture")
                     rt.refresh()
                     self.assertEqual(invoke.call_count, 2)
+                    with patch.object(rt, "fingerprint", return_value=()), patch("time.sleep"):
+                        with self.assertRaises(FileNotFoundError):
+                            rt.refresh()
+                    self.assertTrue(rt.current["respond"]())
                 self.assertEqual(canary.read_bytes(), b"68")
             finally:
                 rt.close()

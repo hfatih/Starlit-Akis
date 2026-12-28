@@ -30,7 +30,7 @@ def reader():
     return model, keys
 
 
-def recognize(crop):
+def _recognize_once(crop):
     model, keys = reader()
     h, w = crop.shape
     width = min(960, round(64 * w / h))
@@ -42,6 +42,26 @@ def recognize(crop):
     keep = (ids != 0) & (ids != np.r_[-1, ids[:-1]])
     value = "".join(keys[i] for i in ids[keep]).strip()
     return value, round(float(scores[keep].max(1).mean()), 3) if value else 0
+
+
+def recognize(crop):
+    # Thick lettering can join adjacent strokes. Retain the original when
+    # the alternative is weaker, and skip the extra pass on clear thin type.
+    original = _recognize_once(crop)
+    if original[1] >= .95 or crop.shape[0] < 28:
+        return original
+    thin = crop.copy()
+    margin = len(crop)//6
+    thin[:margin] = thin[-margin:] = 0
+    padded = np.pad(thin, 1)
+    h, w = thin.shape
+    for y in range(3):
+        for x in range(3):
+            np.minimum(thin, padded[y:y+h, x:x+w], out=thin)
+    if np.count_nonzero(thin) < .04 * thin.size:
+        return original
+    alternate = _recognize_once(thin)
+    return alternate if alternate[1] > original[1] and len(key(alternate[0])) >= 2 else original
 
 
 def groups(mask, gap):
@@ -104,7 +124,7 @@ class Captions:
             "ocr" if (ROOT / "inference.onnx").is_file() else "run_setup")
 
     def sample(self, t, frame):
-        if self.status != "ocr" or t - self.last_time < .15:
+        if self.status != "ocr" or t - self.last_time < .095:
             return
         self.last_time = t
         try:
@@ -113,7 +133,7 @@ class Captions:
                 self.previous = None
                 return
             if (self.previous is not None and crop.shape == self.previous.shape and
-                    np.mean(crop != self.previous) < .025):
+                    np.mean(crop != self.previous) < .045):
                 self.recent[-1]["end"] = t
                 return
             value, score = recognize(crop)
@@ -122,7 +142,9 @@ class Captions:
                 return
             self.previous = crop
             if (self.recent and t - self.recent[-1]["end"] < .55 and
-                    similarity(self.recent[-1]["text"], value) > .79):
+                    (similarity(self.recent[-1]["text"], value) > .79 or
+                     (t - self.recent[-1]["end"] < .2 and len(key(value)) >= 6 and
+                      similarity(self.recent[-1]["text"], value) >= .68))):
                 last = self.recent[-1]
                 last["end"] = t
                 if last["score"] < score:
@@ -188,11 +210,44 @@ class Captions:
             spoken = " ".join(rows[i]["text"] for i in indexes)
             caption = " ".join(line["text"] for line in lines)[:512]
             compare_text(page, spoken, caption, rows[indexes[0]]["start"], rows[indexes[-1]]["end"])
+            check = page["caption_checks"][-1]
+            if page.get("language") == "tr":
+                hint = question_hint(spoken, lines)
+                if hint:
+                    check["question_candidate"] = hint
+            if rows[indexes[-1]].get("near_audio_end") and check["status"] != "match":
+                check["uncertain_end"] = True
+
+
+def question_hint(spoken, lines):
+    """Flag potential Turkish possessive / question confusion. Preserve both inputs."""
+    for match in re.finditer(r"(?i)\b([^\W\d_]{3,}[ıiuü])m\s+(var|yok)\b", spoken):
+        noun, verb = match.groups()
+        # A possessive ending can flip the meaning of a question. Require
+        # an independently read final n plus a visible question particle.
+        if len(noun) >= 5 and re.match(r"\s+m[ıiuü]\b", spoken[match.end():], re.I):
+            for i, word in enumerate(lines):
+                suffix = key(" ".join(v["text"] for v in lines[i+1:i+3]))
+                if (suffix.startswith(key(verb)+"m") and word["score"] >= .7 and
+                        key(word["text"]).endswith("n") and similarity(word["text"], noun+"n") >= .84):
+                    return dict(speech=match.group(), candidate=noun+"n "+verb,
+                                caption=word["text"], uncertain=True)
+        for prev, line in zip(lines, lines[1:]):
+            if min(line["score"], prev["score"]) < .66 or line["start"] - prev["end"] > .5:
+                continue
+            if similarity(prev["text"], noun) < .76:
+                continue
+            if key(line["text"]) not in {"mi"+key(verb), "mu"+key(verb), "mü"+key(verb)}:
+                continue
+            return dict(speech=match.group(), candidate=f"{noun} m{noun[-1]} {verb}?",
+                        caption=prev["text"]+" "+line["text"], uncertain=True)
 
 
 def compare_text(page, spoken, caption, start, end):
     score = similarity(spoken, caption)
     status = "match" if score == 1 else "different"
+    if page["caption_source"] == "ocr" and .90 <= score < 1:
+        status = "close"
     if page["caption_source"] == "ocr" and (score < .45 or len(key(caption)) < .55 * len(key(spoken))):
         status = "partial"
     page["caption_checks"].append(dict(start=round(start, 3), end=round(end, 3),

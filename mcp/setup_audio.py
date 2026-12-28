@@ -11,6 +11,13 @@ import urllib.request
 import venv
 
 ROOT = Path(os.environ["LOCALAPPDATA"]) / "Starlit-Akis-MCP" / "audio-v1"
+TURBO = ("mobiuslabsgmbh/faster-whisper-large-v3-turbo", "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf", {
+    "config.json": "b0253ea6c0d3bea6b1e19e91a02acfd3b53f4467362efcb5a3e6b16c9b3a9b7e",
+    "preprocessor_config.json": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711",
+    "tokenizer.json": "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd",
+    "vocabulary.json": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1",
+    "model.bin": "e76620f83d5f5b69efd3d87e3dc180c1bd21df9fbebacfd4335e5e1efcc018da",
+})
 MODELS = {
     "separation": ("iamdgarcia/ConvTasNet_Libri2Mix_sepnoisy_16k-onnx", "da34e6715813c8825f2b238977b35ebdf21e3c7e", {
         "convtasnet_sepnoisy_16k.onnx": "3fa85c7bb2537ced4bb7acb2ea91255c7d6b222fd3d0fae5088e8a3999a963fd",
@@ -60,7 +67,10 @@ def install():
                         "--disable-pip-version-check", "nvidia-cublas-cu12==12.9.2.10",
                         "nvidia-cudnn-cu12==9.14.0.64", "nvidia-cuda-runtime-cu12==12.9.79",
                         "nvidia-cuda-nvrtc-cu12==12.9.86"], check=True)
-    for name, (repo, revision, files) in MODELS.items():
+    models = dict(MODELS)
+    if "--turbo" in sys.argv:
+        models["large-v3-turbo"] = TURBO
+    for name, (repo, revision, files) in models.items():
         folder = ROOT / name
         folder.mkdir(exist_ok=True)
         for filename, digest in files.items():

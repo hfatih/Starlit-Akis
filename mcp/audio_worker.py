@@ -47,7 +47,10 @@ def recognize(samples, start, language, bounds, retry=False):
             if not bounds[0] <= start + (word.start + word.end) / 2 < bounds[1]:
                 continue
             if group and (word.start - group[-1].end > .48 or
-                          getattr(group[-1], "word", "").rstrip().endswith((".", "?", "!"))):
+                          getattr(group[-1], "word", "").rstrip().endswith((".", "?", "!", ";", ":")) or
+                          (len(group) >= 3 and group[-1].end - group[0].start >= .8 and
+                           getattr(group[-1], "word", "").rstrip().endswith(",") and
+                           word.start - group[-1].end >= .22)):
                 append_row(rows, group, start, bounds)
                 group = []
             group.append(word)
@@ -79,34 +82,90 @@ def speech_gaps(rows, speech, bounds):
     return gaps
 
 
-def transcript(samples, start, language, bounds=None, speakers=None, speech=None, keep_words=False):
+def recover(rows, candidates, speech, bounds):
+    """Fill only unoccupied voiced time. A second decode cannot duplicate a turn."""
+    for row in candidates:
+        a, b = row["start"], row["end"]
+        if not any(a - .18 <= t <= b + .18 for t in speech):
+            continue
+        for left, right in speech_gaps(rows, speech, bounds):
+            if a < left - .18 or b > right + .18 or min(b, right) - max(a, left) <= .1:
+                continue
+            near = [r["text"] for r in rows if r["end"] >= a-.35 and r["start"] <= b+.35]
+            if duplicate(row["text"], near):
+                continue
+            rows.append(dict(row, start=max(a, left), end=min(b, right), recovered=True))
+            rows.sort(key=lambda r: r["start"])
+            break
+
+
+def bridge(rows, edge, review, bounds):
+    """Use the same complete utterance on both sides of a decoder boundary."""
+    for row in review:
+        a, b = row["start"], row["end"]
+        if not a < edge < b or not row.get("_words"):
+            continue
+        # Keep the entire time span for voice embedding. speech_page assigns
+        # words by midpoint so neither page can repeat the other's syllables.
+        retained = []
+        for old in rows:
+            if old["start"] >= b or old["end"] <= a:
+                retained.append(old)
+                continue
+            words = [w for w in old["_words"] if not a <= (w[0]+w[1])/2 < b]
+            if words:
+                # Whisper sometimes stretches the first timestamp of a
+                # neighbouring word into the recovered clause.
+                retained.append(dict(old, start=max(bounds[0], words[0][0]), end=min(bounds[1], words[-1][1]),
+                                     text="".join(w[2] for w in words).strip(), _words=words))
+        if any(bounds[0] <= (w[0]+w[1])/2 < bounds[1] for w in row["_words"]):
+            retained.append(dict(row, boundary_review=True))
+        rows[:] = sorted(retained, key=lambda r: r["start"])
+        return
+
+
+def transcript(samples, start, language, bounds=None, speakers=None, speech=None, keep_words=False,
+               edges=(), context=None):
     bounds = bounds or (start, start + len(samples) / RATE)
     if speech is None:
         speech = []
         sounds(samples, start, speech)
     rows, detected = recognize(samples, start, language, bounds)
+    # Merge a clipped interjection with its continuation before extracting
+    # voice features. A very short shushing noise cannot identify a voice.
+    for i in range(len(rows)-2, -1, -1):
+        part, nxt = rows[i:i+2]
+        if ("_words" in part and "_words" in nxt and nxt["start"]-part["end"] <= .10
+                and len(part["text"].strip("!.")) <= 3 and part["text"].endswith("!")
+                and part["end"]-part["start"] <= .65 and nxt["end"]-nxt["start"] < 1):
+            nxt.update(start=part["start"], text=part["text"]+" "+nxt["text"],
+                       _words=part["_words"]+nxt["_words"])
+            rows.pop(i)
+    chosen = detected if rows and language == "auto" else language
+    for edge, review in edges:
+        bridge(rows, edge, review, bounds)
     gaps = speech_gaps(rows, speech, bounds)
     if gaps:
-        retry, lang = recognize(samples, start, detected if rows and language == "auto" else language,
-                                bounds, retry=True)
-        for row in retry:
-            a, b = row["start"], row["end"]
-            if not any(a - .18 <= t <= b + .18 for t in speech):
+        retry, lang = recognize(samples, start, chosen, bounds, retry=True)
+        recover(rows, retry, speech, bounds)
+        if language == "auto" and chosen == "auto" and rows:
+            detected = lang
+        # Changing the decoding window can recover a clipped reply even
+        # when disabling VAD in the original window made no difference.
+        for a, b in speech_gaps(rows, speech, bounds)[:3]:
+            right = min(bounds[1], max(a+4, b+1))
+            left = max(start, min(a-1, right-6))
+            if right-left < 2 or (left == start and right == start+len(samples)/RATE):
                 continue
-            for left, right in gaps:
-                if a >= left - .18 and b <= right + .18 and min(b, right) - max(a, left) > .1:
-                    row.update(start=max(a, left), end=min(b, right), recovered=True)
-                    rows.append(row)
-                    if len(rows) == 1:
-                        detected = lang
-                    break
-        rows.sort(key=lambda r: r["start"])
+            clip = samples[round((left-start)*RATE):round((right-start)*RATE)]
+            extra, _ = recognize(clip, left, chosen, (left, right), retry=True)
+            recover(rows, extra, speech, bounds)
     result = {"language": detected if rows else None, "segments": rows,
               "retry": bool(gaps), "recovered": sum(1 for row in rows if row.get("recovered")),
               "speech_gaps": speech_gaps(rows, speech, bounds)}
     if speakers is None:
         speakers = Speakers()
-    result["speaker_status"] = speakers.label(samples, start, rows)
+    result["speaker_status"] = speakers.label(samples if context is None else context, start, rows)
     if not keep_words:
         for row in rows:
             row.pop("_words", None)
@@ -251,6 +310,7 @@ def main():
     result.update(start=round(start, 3), end=round(start + len(samples) / RATE, 3))
     if channels == 2 and not result.get("silence"):
         result.update(separate["analyze"](samples, start, transcribe, sounds_model))
+        separate["compare"](result)
         result.update(backend["stats"]())
     mark_tail(result, result["end"])
     print(json.dumps(result, ensure_ascii=True, allow_nan=False))

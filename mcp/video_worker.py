@@ -17,7 +17,8 @@ import numpy as np
 os.environ["HF_HUB_OFFLINE"] = "1"
 audio = runpy.run_path(str(Path(__file__).with_name("audio_worker.py")))
 captions = runpy.run_path(str(Path(__file__).with_name("captions.py")))
-Motion = runpy.run_path(str(Path(__file__).with_name("motion.py")))["Motion"]
+motion_api = runpy.run_path(str(Path(__file__).with_name("motion.py")))
+Motion = motion_api["Motion"]
 RATE = audio["RATE"]
 
 
@@ -192,11 +193,23 @@ def audio_pages(stack, config):
     pending = deque()
     speakers = audio["Speakers"]() if config["mode"] != "sounds" else None
     step = config["step"]
+    previous_edge = None
     for first in range(0, config["count"], 30 // step):
         start = config["start"] + first * step
         end = min(start + 30, config["end"])
-        left = max(start - 2, config["start"])
-        pcm, _ = window(blocks, pending, left, end)
+        left = max(start - 3, config["start"])
+        right = min(end + 3, config["end"]) if speakers else end
+        buffered, _ = window(blocks, pending, left, right)
+        pcm = buffered[:round((end-left)*RATE)]
+        edges = [previous_edge] if previous_edge else []
+        previous_edge = None
+        if speakers and right > end:
+            before = max(left, end - 3)
+            span = buffered[round((before-left)*RATE):, 0]
+            if span.size and np.std(span) > .002:
+                edge_rows, _ = audio["recognize"](span, before, config["language"], (before, right))
+                previous_edge = (end, edge_rows)
+                edges.append(previous_edge)
         speech, pages = [], []
         for index in range(first, min(first + 30 // step, config["count"])):
             a = config["start"] + index * step
@@ -217,7 +230,8 @@ def audio_pages(stack, config):
             if speakers is not None and not (page.get("silence") or page.get("no_audio_samples")):
                 if result is None:
                     result = audio["transcript"](pcm[:, 0], left, config["language"],
-                                                 (start, end), speakers, speech, keep_words=True)
+                                                 (start, end), speakers, speech, keep_words=True,
+                                                 edges=edges, context=buffered[:, 0])
                     side = pcm[:, 1] if config.get("has_side") else None
                     result.update(audio["side_speech"](side, left, (start, end), result["segments"]))
                 page.update(speech_page(result, a, b, keep_timing=config["mode"] == "all"))
@@ -235,6 +249,9 @@ def audio_pages(stack, config):
                 if config.get("detail") or config["mode"] == "speech" or not config.get("has_side"):
                     core = pcm[round((a-left)*RATE):round((b-left)*RATE), 0]
                     page.update(audio["separate"]["analyze"](core, a, audio["transcribe"], audio["sounds_model"]))
+                audio["separate"]["compare"](page)
+                if config.get("detail") and config["mode"] == "all":
+                    page["_levels"] = motion_api["envelope"](core)
                 page.update(audio["backend"]["stats"]())
             yield page
 

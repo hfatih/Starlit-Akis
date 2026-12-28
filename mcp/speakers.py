@@ -66,6 +66,7 @@ class Speakers:
         return index + 1
 
     def label(self, samples, offset, rows):
+        pending = []
         for row in rows:
             row["speaker"] = None
             if self.status != "ready":
@@ -77,6 +78,7 @@ class Speakers:
                 continue
             try:
                 vector = embedding(clip)
+                pending.append((row, vector))
                 if len(clip) < .65 * RATE:
                     # No new centroid from a short sound. Require a clear margin
                     # over every other known voice, even after a turn change.
@@ -105,4 +107,20 @@ class Speakers:
             except Exception:
                 # A damaged optional model must not discard the transcript.
                 self.status = "model_error"
+        # Revisit short first utterances once later voices have prototypes.
+        # Never propagate a guess solely from proximity to the next line.
+        for i, (row, vector) in enumerate(pending):
+            if row["speaker"] is not None or len(self.centers) < 2:
+                continue
+            scores = sorted(((float(vector @ c), n+1) for n, c in enumerate(self.centers)), reverse=True)
+            best, label = scores[0]
+            margin = best - scores[1][0]
+            if best >= .33 and margin >= .17:
+                row.update(speaker=label, speaker_basis="voice_recheck")
+            elif i and i+1 < len(pending):
+                prev, nxt = pending[i-1][0], pending[i+1][0]
+                if (prev.get("speaker") == nxt.get("speaker") == label and
+                        row["start"]-prev["end"] <= .45 and nxt["start"]-row["end"] <= .45
+                        and best >= .22 and margin >= .1):
+                    row.update(speaker=label, speaker_basis="turn_continuity", speaker_uncertain=True)
         return self.status

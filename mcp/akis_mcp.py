@@ -8,6 +8,7 @@ import runpy
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 
 REQUIRED = {"server.py", "audio_worker.py", "video_worker.py", "captions.py", "speakers.py",
@@ -49,14 +50,31 @@ class Runtime:
             self.workspace.cleanup()
         self.current = self.workspace = self.stamp = None
 
-    def refresh(self):
+    def fingerprint(self):
         try:
             stat = self.updater.stat()
-            stamp = (stat.st_ino, stat.st_size, stat.st_mtime_ns)
+            return stat.st_ino, stat.st_size, stat.st_mtime_ns
         except FileNotFoundError:
-            stamp = ()
-        if self.current and self.stamp == stamp:
-            return
+            return ()
+
+    def refresh(self):
+        # During atomic replacement the updater can be absent or locked briefly.
+        # Never downgrade an active bundled connection to a stale adjacent copy.
+        for attempt in range(4):
+            stamp = self.fingerprint()
+            if self.current and self.stamp == stamp:
+                return False
+            try:
+                if not stamp and self.workspace:
+                    raise FileNotFoundError("player update in progress")
+                self.load(stamp)
+                return True
+            except (OSError, zipfile.BadZipFile, ValueError):
+                if attempt == 3:
+                    raise
+                time.sleep(.08 * (attempt + 1))
+
+    def load(self, stamp):
         workspace = None
         source = Path(__file__).with_name("server.py")
         try:
@@ -69,10 +87,12 @@ class Runtime:
                     workspace = tempfile.TemporaryDirectory(prefix="akis-runtime-")
                     unpack(result.stdout, Path(workspace.name))
                     source = Path(workspace.name) / "server.py"
-                elif result.stdout or result.returncode != 1:
+                elif result.stdout or result.returncode != 1 or self.workspace:
                     raise ValueError("unexpected updater response")
                 # 0.8 and earlier return 1 for unknown flags. Keep the adjacent
                 # add-on available until the first player upgrade.
+            if stamp != self.fingerprint():
+                raise OSError("player changed while loading")
             fresh = runpy.run_path(str(source))
             if not callable(fresh.get("respond")):
                 raise ValueError("no endpoint")
@@ -92,6 +112,7 @@ def main():
     if player.name.lower() != "mpv.exe" or not player.is_file():
         args.error("Akış mpv.exe bulunamadı.")
     runtime = Runtime(player)
+    initialized = False
     try:
         for line in sys.stdin.buffer:
             try:
@@ -101,8 +122,14 @@ def main():
                             "error": {"code": -32700, "message": "Parse error"}}
             else:
                 try:
-                    runtime.refresh()
+                    changed = runtime.refresh()
+                    if changed and initialized:
+                        notice = {"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}
+                        sys.stdout.buffer.write(json.dumps(notice).encode("ascii") + b"\n")
+                        sys.stdout.buffer.flush()
                     response = runtime.current["respond"](player, request)
+                    if isinstance(request, dict) and request.get("method") == "notifications/initialized":
+                        initialized = True
                 except Exception:
                     if not isinstance(request, dict) or "id" not in request:
                         continue

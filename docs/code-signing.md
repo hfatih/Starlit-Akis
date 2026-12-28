@@ -1,6 +1,6 @@
 # Code signing policy
 
-**Release status** — v0.9.0 is unsigned. No code signing provider has been approved for this project yet. SHA-256 checksums are published with the [release](https://github.com/hfatih/Starlit-Akis/releases) so that users can compare downloads.
+**Release status** — v0.10.0 is unsigned. No code signing provider has been approved for this project yet. SHA-256 checksums are published with the [release](https://github.com/hfatih/Starlit-Akis/releases) so that users can compare downloads.
 
 ## Scope and review
 

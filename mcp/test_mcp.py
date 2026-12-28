@@ -98,9 +98,9 @@ def exercise(folder, proc, server, test_audio, full):
     assert before["paused"] and abs(before["position"] - 2.5) < .1, before
     assert before["subtitle"] == "Akış · Çığ Şölen", before
     assert "path" not in before and "pid" not in before
-    assert before["mcp_version"] == "0.9.0" and not before["at_end"]
+    assert before["mcp_version"] == "0.10.0" and not before["at_end"]
     assert before["player_version"] == before["mcp_version"]
-    assert before["mcp_source"] == "player", before
+    assert before["mcp_source"] == "player" and before["version_match"], before
     assert not before["embedded_subtitle"]  # the temporary SRT must not be opened by the worker
     # A new stdio client can read a currently shared video without inheriting a job.
     with sp.Popen(server.args, cwd=folder, stdin=sp.PIPE, stdout=sp.PIPE, text=True,
@@ -237,6 +237,10 @@ def exercise(folder, proc, server, test_audio, full):
                                 assert face["uncertain"] and row["start"] <= face["at"] <= row["end"]
                                 assert all(0 <= v <= 1 for v in face["box"])
                         print("FRAMES", cursor, len(page["frame_seconds"]), "audio", page["audio_coverage"])
+                        print("AUDIT", cursor, page["speech_model"], page["audio_coverage"],
+                              [s["visual_speaker"]["sync"] for s in page["segments"] if s.get("visual_speaker")
+                               and s["visual_speaker"]["sync"]], [c["question_candidate"] for c in page["caption_checks"]
+                               if c.get("question_candidate")], [c["status"] for c in page["caption_checks"]])
                         print("LOCAL", cursor, page["speech_device"], page["voice_pairs"],
                               [(r["start"], r["visual_speaker"]["track"]) for r in page["segments"]
                                if r.get("visual_speaker")])

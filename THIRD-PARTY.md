@@ -1,6 +1,6 @@
 # Third-party software
 
-Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.com/hfatih/Starlit-Akis/tree/v0.9.0) contains the Rust launcher, Lua interface, GLSL shader, configuration, Windows helpers and installer. Akış launches mpv as a separate process. The Windows binaries of mpv are unmodified.
+Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.com/hfatih/Starlit-Akis/tree/v0.10.0) contains the Rust launcher, Lua interface, GLSL shader, configuration, Windows helpers and installer. Akış launches mpv as a separate process. The Windows binaries of mpv are unmodified.
 
 ## Playback engine
 
@@ -16,7 +16,7 @@ The player and MCP archives contain no neural-network weights. The optional setu
 
 The installer also fetches [WeSpeaker VoxCeleb ResNet34](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34/tree/ff1ac5bca8ef11e90662b879aa923979e0bd277b) (Apache-2.0) from the model publisher for local speaker grouping. The model weights are not included in the ZIP.
 
-It downloads [Whisper Small](https://huggingface.co/Systran/faster-whisper-small) (MIT, [OpenAI Whisper](https://github.com/openai/whisper)) and the [YAMNet ONNX conversion and AudioSet labels](https://huggingface.co/zeropointnine/yamnet-onnx) (Apache-2.0, [Google YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet)). Revisions and model checksums are pinned in [setup_audio.py](https://github.com/hfatih/Starlit-Akis/blob/v0.9.0/mcp/setup_audio.py).
+It downloads [Whisper Small](https://huggingface.co/Systran/faster-whisper-small) (MIT, [OpenAI Whisper](https://github.com/openai/whisper)) and the [YAMNet ONNX conversion and AudioSet labels](https://huggingface.co/zeropointnine/yamnet-onnx) (Apache-2.0, [Google YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet)). Revisions and model checksums are pinned in [setup_audio.py](https://github.com/hfatih/Starlit-Akis/blob/v0.10.0/mcp/setup_audio.py).
 
 ## Launcher
 
@@ -36,3 +36,5 @@ Optional analysis downloads are separate from player binaries and add-on archive
 - [Conv-TasNet ONNX conversion by iamdgarcia](https://huggingface.co/iamdgarcia/ConvTasNet_Libri2Mix_sepnoisy_16k-onnx) of [JorisCos / ConvTasNet Libri2Mix sepnoisy 16k](https://huggingface.co/JorisCos/ConvTasNet_Libri2Mix_sepnoisy_16k), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Akış uses the published ONNX weights unchanged for two-source separation.
 - [OpenCV YuNet face detector](https://huggingface.co/opencv/face_detection_yunet) ([MIT](https://github.com/opencv/opencv_zoo/blob/main/models/face_detection_yunet/LICENSE)) locates facial landmarks. Akış compares mouth motion locally.
 - Optional GPU setup downloads CUDA runtime, NVRTC, cuBLAS and cuDNN packages distributed by NVIDIA through PyPI. [CUDA terms](https://docs.nvidia.com/cuda/eula/index.html) and [cuDNN terms](https://docs.nvidia.com/deeplearning/cudnn/backend/latest/reference/eula.html) apply.
+
+- **Optional transcription model** · [Whisper Large-v3 Turbo in CTranslate2 format](https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/tree/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf) by Mobius Labs, derived from [OpenAI Whisper](https://github.com/openai/whisper) (MIT). Turbo-Kur.cmd downloads the model separately and checks all five file digests before installation.

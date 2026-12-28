@@ -66,7 +66,47 @@ def patches(img, pts):
     return sample(lips), sample(pts[2] - vertical * .12)
 
 
-def choose(observations, row):
+def envelope(samples):
+    """50 ms RMS bins. Only scalar features travel between the two local decoders."""
+    n = len(samples)//800
+    if not n:
+        return np.empty(0)
+    x = samples[:n*800].reshape(n, 800)
+    return np.log1p(100 * np.sqrt(np.mean(x*x, axis=1)))
+
+
+def sync(group, levels, start):
+    """Estimate lip lag from local mouth motion and audio modulation."""
+    if levels is None or len(group) < 8 or len(levels) < 16:
+        return None
+    t = np.array([o[0] for o in group]) - start
+    lips = np.maximum([o[2] for o in group], 0)
+    # Changes in speech energy track movement better than absolute loudness.
+    changes = np.abs(np.diff(levels, prepend=levels[0]))
+    candidates = []
+    for delay in range(-250, 251, 50):
+        k = np.rint((t - .06 - delay / 1000) * 20).astype(int)
+        valid = (k >= 1) & (k < len(levels)-1)
+        if valid.sum() < max(8, .8*len(group)):
+            continue
+        idx = k[valid]
+        x = lips[valid]
+        y = (changes[idx-1] + changes[idx] + changes[idx+1])/3
+        if x.std() < .25 or y.std() < .015:
+            continue
+        corr = float(np.corrcoef(x, y)[0, 1])
+        if np.isfinite(corr):
+            candidates.append((corr, delay))
+    if not candidates:
+        return None
+    peak, lag = max(candidates)
+    rival = max((s for s, d in candidates if abs(lag-d) >= 100), default=1)
+    if peak < .55 or peak-rival < .1:
+        return None
+    return dict(lag_ms=lag, correlation=round(peak, 3), samples=len(group))
+
+
+def choose(observations, row, levels=None, start=0):
     scores = []
     for ident in {o[1] for o in observations}:
         group = [o for o in observations if o[1] == ident and row["start"] <= o[0] <= row["end"]]
@@ -75,12 +115,16 @@ def choose(observations, row):
         # Require more than a single noisy frame or scene cut.
         strength = float(np.median([o[2] for o in group]))
         if strength >= 2.0:
-            scores.append((strength, ident, group[len(group)//2]))
+            alignment = sync(group, levels, start)
+            if alignment:
+                strength *= 1 + alignment["correlation"] * .5
+            scores.append((strength, ident, group[len(group)//2], alignment))
     scores.sort(reverse=True)
     if not scores or (len(scores) > 1 and scores[0][0] < scores[1][0]*1.45):
         return None
-    _, ident, (t, _, _, box) = scores[0]
-    return dict(track=ident, at=round(t, 3), box=box, basis="mouth_motion", uncertain=True)
+    _, ident, (t, _, _, box), alignment = scores[0]
+    return dict(track=ident, at=round(t, 3), box=box, basis="lip_sync" if alignment else "mouth_motion",
+                sync=alignment, uncertain=True)
 
 
 class Motion:
@@ -124,5 +168,9 @@ class Motion:
         page["visual_speaker_status"] = self.status
         while self.observations and self.observations[0][0] < page["start"]:
             self.observations.popleft()
+        levels = page.pop("_levels", None)
         for row in page.get("segments", []):
-            row["visual_speaker"] = choose(self.observations, row)
+            # A mixed signal cannot establish which of two speakers owns a face.
+            mixed = any(x["start"] < row["end"] and x["end"] > row["start"]
+                        for x in page.get("overlaps", []) + page.get("voice_pairs", []))
+            row["visual_speaker"] = choose(self.observations, row, None if mixed else levels, page["start"])

@@ -217,12 +217,12 @@ if ($signing) { Invoke-AkisSignature $msi }
 $addon = Join-Path $build 'Starlit-Akis-MCP'
 $addonZip = "$addon.zip"
 New-Item -ItemType Directory -Path $addon | Out-Null
-foreach ($file in ($modules + @('akis_mcp.py','codex_link.py','test_analysis.py','setup_audio.py','test_mcp.py','README.md','Codex-Bagla.cmd','Ses-Kur.cmd','GPU-Kur.cmd'))) {
+foreach ($file in ($modules + @('akis_mcp.py','codex_link.py','test_analysis.py','setup_audio.py','test_mcp.py','README.md','Codex-Bagla.cmd','Ses-Kur.cmd','GPU-Kur.cmd','Turbo-Kur.cmd'))) {
     Copy-Item -LiteralPath "mcp\$file" -Destination $addon
 }
 $skill = Join-Path $addon 'skills\akis-video'
 New-Item -ItemType Directory -Path "$skill\agents" -Force | Out-Null
-Copy-Item -LiteralPath 'mcp\skills\akis-video\SKILL.md' -Destination $skill
+Copy-Item -LiteralPath 'mcp\skills\akis-video\SKILL.md','mcp\skills\akis-video\fresh.py' -Destination $skill
 Copy-Item -LiteralPath 'mcp\skills\akis-video\agents\openai.yaml' -Destination "$skill\agents"
 Copy-Item -LiteralPath 'LICENSE','THIRD-PARTY.md' -Destination $addon
 [System.IO.Compression.ZipFile]::CreateFromDirectory($addon,$addonZip,[System.IO.Compression.CompressionLevel]::Optimal,$true)
