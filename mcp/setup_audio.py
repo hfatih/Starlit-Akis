@@ -41,7 +41,7 @@ def install():
         venv.create(env, with_pip=True)
     subprocess.run([python, "-I", "-B", "-m", "pip", "install", "--disable-pip-version-check",
                     "--only-binary=:all:", "faster-whisper==1.2.1", "onnxruntime==1.23.2",
-                    "numpy==2.3.5"], check=True)
+                    "numpy==2.3.5", "av==19.1.0"], check=True)
     for name, (repo, revision, files) in MODELS.items():
         folder = ROOT / name
         folder.mkdir(exist_ok=True)
@@ -58,7 +58,7 @@ def install():
                         sys.exit(f"SHA-256 eşleşmedi: {filename}")
                     temp.replace(dst)
             print(f"SHA-256 OK: {filename}")
-    subprocess.run([python, "-I", "-B", "-c", "import faster_whisper, onnxruntime, numpy"], check=True)
+    subprocess.run([python, "-I", "-B", "-c", "import av, faster_whisper, onnxruntime, numpy"], check=True)
     print("Akış ses modelleri hazır. Akış > Ayarlar > Yapay zekâ > Ses analizine izin ver.")
 
 

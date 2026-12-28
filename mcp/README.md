@@ -1,13 +1,13 @@
 # Akış MCP · Görüntü, konuşma ve ortam sesleri
 
-Akış, açık bir videonun seçtiğin bölümlerini bir MCP istemcisinden incelemeni sağlar. Model videonun tamamını kendiliğinden izlemez. Her araç isteği yalnızca izin verdiğin açık videoya yönelir.
+Akış’ta paylaştığın videoyu tek bir kareden başlayarak veya baştan sona inceleyebilirsin. Tam tarama isteğiyle Akış sahneleri otomatik seçer. Codex bu kareleri, izin verdiysen konuşma ve ortam sesleriyle birlikte yorumlar. Paylaşım varsayılan olarak kapalıdır.
 
 ## Kurulum
 
 1. Windows x64 için [Akış 0.5.0 veya daha yenisini](https://github.com/hfatih/Starlit-Akis/releases/latest) kur. [MCP ZIP dosyasını](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) kalıcı bir klasöre çıkar. Oynatıcı güncellemesi bu klasöre dokunmaz.
-2. Python 3.10+ ve Windows Python başlatıcısını kur. Ses için **Python 3.11–3.13 x64** gerekir. Tek sürümle çalışmak için Python 3.13 x64 seçebilirsin.
+2. Python 3.10+ ve Windows Python başlatıcısını kur. Tam tarama ve ses için **Python 3.11–3.13 x64** gerekir. Tek sürümle çalışmak için Python 3.13 x64 seçebilirsin.
 3. Codex CLI kuruluysa **Codex-Bagla.cmd** dosyasını çalıştır. Taşınabilir Akış kullanıyorsan Akış’ın kendi `mpv.exe` dosyasını komut dosyasının üzerine sürükle. Bağlantı kişisel Codex profiline eklenir. Mevcut `akis` kaydının üzerine yazılmaz. Codex’i yeniden başlat.
-4. **İsteğe bağlı ses desteği** için **Ses-Kur.cmd** dosyasını çalıştır. İlk kurulum PyPI üzerinden ayrı bir Python ortamı kurar ve Hugging Face’ten yaklaşık 500 MB model verisi indirir. Bağımlılıklar için ayrıca alan gerekir. Modellerin SHA-256 değerleri doğrulanır. Analiz CPU’da çevrimdışı çalışır. Mikrofon, ekran kaydı, sistem sesleri ve harici FFmpeg kurulumu gerekmez.
+4. **Tam video taraması veya ses analizi** için **Ses-Kur.cmd** dosyasını çalıştır. İlk kurulum PyPI üzerinden ayrı bir Python ortamı kurar ve Hugging Face’ten yaklaşık 500 MB model verisi indirir. Bağımlılıklar için ayrıca alan gerekir. Modellerin SHA-256 değerleri doğrulanır. Analiz CPU’da çevrimdışı çalışır. Mikrofon, ekran kaydı, sistem sesleri ve harici FFmpeg kurulumu gerekmez.
 
 Başka bir stdio MCP istemcisinde aşağıdaki yolları kendi kurulumuna göre değiştir. Görüntü için görsel araç sonuçlarını destekleyen bir model seç.
 
@@ -39,8 +39,29 @@ Başka bir stdio MCP istemcisinde aşağıdaki yolları kendi kurulumuna göre d
 | `akis_storyboard` | `start_seconds` ve `end_seconds` arasını eşit aralıklara bölerek ortalarından birer JPEG. `count` 2–6, varsayılan 4 |
 | `akis_transcribe` | Zaman damgalı konuşma metni. `language` varsayılanı `auto`. Türkçe için `tr` kullanılabilir. |
 | `akis_sounds` | Olası ses olayları, başlangıç ve bitiş saniyeleri ve YAMNet model puanları. İngilizce etiketler birbiriyle örtüşebilir. |
+| `akis_analyze` | Videonun tamamı veya seçilen aralık için arka planda tek bir tarama başlatır. Başlangıç, bitiş, bölüm sayısı ve `job_id` döner. |
+| `akis_analysis` | Aynı bağlantıda ilerlemeyi gösterir, bölümleri görsellerle getirir, duraklatır, sürdürür veya iptal eder. |
 
-İki ses aracı da `start_seconds` ve `duration_seconds` kabul eder. Başlangıç verilmezse oynatma konumundan itibaren inceler. Süre 1–30 saniye, varsayılan 15 saniyedir. Örneğin ilk on saniye için `{"start_seconds":0,"duration_seconds":10,"language":"tr"}` değerini `akis_transcribe` aracına gönder. Daha uzun içerikleri aralıklarla incele.
+## Videoyu baştan sona inceleme
+
+Tam tarama için **0.6.0 MCP eklentisi** gerekir. Oynatıcı 0.5.0 veya daha yenisi olabilir. 0.5.0 eklentisini kullanıyorsan [yeni MCP ZIP’ini](https://github.com/hfatih/Starlit-Akis/releases/download/v0.6.0/Starlit-Akis-MCP.zip) indir ve mevcut eklenti dosyalarını güncelle. Görsel tarama da **Ses-Kur.cmd** ile hazırlanan yerel Python ortamını kullanır. Ses iznini kapalı tutabilirsin.
+
+ZIP içindeki `skills\akis-video` klasörünü [SKILL.md](skills/akis-video/SKILL.md) ve `agents` alt klasörüyle birlikte `%USERPROFILE%\.codex\skills\` içine kopyala. Özel bir `CODEX_HOME` varsa onun `skills` dizinini kullan. Son yol `skills\akis-video\SKILL.md` olmalı. Codex’i yeniden başlat, videoyu paylaş ve şunu yaz.
+
+> $akis-video Akış’taki videoyu baştan sona izle. Görüntü, konuşma ve sesleri aynı zaman çizelgesinde anlat.
+
+MCP istemcilerinde aynı işi doğrudan başlatmak için aşağıdaki akışı kullan.
+
+1. `akis_analyze({})` sıfırdan son ana kadar tarar. Açık izinlere göre `auto` modu görselleri veya görsellerle birlikte konuşma ve sesleri inceler. Ses zorunluysa `{"mode":"all"}` seç. `visual`, `speech` ve `sounds` tek kanal içindir.
+2. `akis_analysis` çağrısına dönen `job_id` ile `index: 0` ver. Her yanıtın ilk bloğunda ilerleme bulunur. Kalan her metin bloğu zaman aralığını, varsa konuşma ve ses etiketlerini içerir. Ardından o bölümün görseli gelir. `frame_seconds` soldan sağa, yukarıdan aşağıya her karenin videodaki saniyesidir.
+3. `next_index` değerini sonraki çağrının `index` alanına aktar. Yeni bölüm henüz hazır değilse aynı dizin tekrar döner. İstek başına 1–3 bölüm alınabilir. Tüm sonuçlar okunduğunda `next_index` boş, `status` ise `complete` olur. Durum `failed` ise tarama tamamlanmamıştır.
+4. İş kimliğini `akis_status` ile de görebilirsin. `action` seçenekleri `read`, `status`, `pause`, `resume`, `cancel`. Duraklatma bölüm sonunda etkili olur. İptal, sonuçları da temizler. Yeni tarama önceki tamamlanmış işin yerini alır.
+
+Normal mod saniyede yaklaşık 3 örnekle 30 saniyelik bölümler üretir. `detail="high"` saniyede yaklaşık 8 örnek ve 10 saniyelik bölümler kullanır. Her bölümden en fazla dokuz kare seçilir. Codex bu görselleri inceleyip konuşma ve seslerle ilişkilendirir. Kısa geçişler kaçabilir. Ayrıntı için `akis_frame` veya daha kısa bir aralık kullan.
+
+`start_seconds` ve `duration_seconds` ile belirli bir aralık seçebilirsin. `akis_transcribe` ve `akis_sounds` başlangıç verilmezse mevcut konumdan 15 saniye alır. 30 saniyeye kadar sonuç doğrudan döner. Daha uzun isteklerde `job_id` ile aynı sayfalama akışı başlar. Uzun videolarda tarama süresi donanıma, çözünürlüğe ve konuşma yoğunluğuna bağlıdır.
+
+Tarama tek MCP bağlantısına bağlıdır. Sonuçların ilk 16 MiB’ı bellekte tutulur. Aşılırsa sıkıştırılmış görseller ve metinler Windows’un geçici klasöründeki kapanınca silinen dosyaya taşınır. Ham ses kaydedilmez. İlgili izin geri alındığında, dosya değiştiğinde veya bağlantı kapandığında geçici sonuçlar temizlenir. İşler oturumlar arasında kalıcı değildir.
 
 ## Gizlilik ve sınırlar
 
@@ -51,9 +72,9 @@ Başka bir stdio MCP istemcisinde aşağıdaki yolları kendi kurulumuna göre d
 
 ## Güncelleme ve kaldırma
 
-Yeni MCP ZIP’ini aynı klasöre çıkar ve istemciyi yeniden başlat. Oynatıcıyı veya MCP klasörünü taşırsan `codex mcp remove akis` ile eski bağlantıyı kaldırıp yeniden bağla. Ses kurulumunu doğrulamak için `Ses-Kur.cmd` tekrar çalıştırılabilir.
+Yeni MCP ZIP’ini aynı klasöre çıkar. Codex becerisini kurduysan yeni `skills\akis-video` içeriğini de beceri klasörüne kopyala. İstemciyi yeniden başlat. Oynatıcıyı veya MCP klasörünü taşırsan `codex mcp remove akis` ile eski bağlantıyı kaldırıp yeniden bağla. Ses kurulumunu doğrulamak için `Ses-Kur.cmd` tekrar çalıştırılabilir.
 
-Kaldırırken `codex mcp remove akis` komutunu çalıştır. MCP klasörünü ve istersen yalnızca ses ortamını içeren `%LOCALAPPDATA%\Starlit-Akis-MCP\audio-v1` klasörünü sil. Oynatıcının ayarları ayrı tutulur.
+Kaldırırken `codex mcp remove akis` komutunu çalıştır. Kopyaladığın `skills\akis-video` klasörünü, MCP klasörünü ve istersen yalnızca yerel analiz ortamını içeren `%LOCALAPPDATA%\Starlit-Akis-MCP\audio-v1` klasörünü sil. Oynatıcının ayarları ayrı tutulur.
 
 ## Test
 

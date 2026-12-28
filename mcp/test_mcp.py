@@ -25,7 +25,7 @@ mp.add_periodic_timer(.05,function()
     elseif action=="next" then mp.commandv("playlist-next")
     elseif action=="quit" then mp.commandv("quit") end
 end)
-mp.add_timeout(160,function()mp.commandv("quit")end)
+mp.add_timeout(240,function()mp.commandv("quit")end)
 """
 
 
@@ -72,10 +72,13 @@ def exercise(folder, proc, server, test_audio):
     server.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
     assert rpc("ping")["result"] == {}
     assert {t["name"] for t in rpc("tools/list")["result"]["tools"]} == {
-        "akis_status", "akis_frame", "akis_storyboard", "akis_transcribe", "akis_sounds"}
+        "akis_status", "akis_frame", "akis_storyboard", "akis_transcribe", "akis_sounds",
+        "akis_analyze", "akis_analysis"}
     for invalid in (call("mpv_command"), call("akis_frame", path="private.mp4"),
                     call("akis_frame", seconds=True), call("akis_frame", seconds=-1),
-                    call("akis_transcribe", duration_seconds=31), call("akis_transcribe", language="bad"),
+                    call("akis_transcribe", duration_seconds=-1), call("akis_transcribe", language="bad"),
+                    call("akis_analysis", job_id="wrong"), call("akis_analysis", job_id="a"*32, index=-1),
+                    call("akis_analyze", source="any.mp4"), call("akis_analyze", detail="bad"),
                     call("akis_sounds", path="sample.wav"), call("akis_sounds", duration_seconds=0),
                     call("akis_storyboard", start_seconds=0, end_seconds=10, count=7)):
         assert invalid["error"]["code"] == -32602
@@ -102,7 +105,23 @@ def exercise(folder, proc, server, test_audio):
     print("PASS current, timed and sampled JPEGs, untouched playhead, invalid ranges")
     assert not before["audio_shared"]
     assert all(call(t)["result"]["isError"] for t in ("akis_sounds", "akis_transcribe"))
+    assert call("akis_analyze", mode="all")["result"]["isError"]
+    assert call("akis_transcribe", duration_seconds=75)["result"]["isError"]
     if test_audio:
+        def run_tool(name, **kwargs):
+            response = call(name, **kwargs)["result"]
+            assert not response.get("isError"), response
+            return json.loads(response["content"][0]["text"]), response["content"][1:]
+
+        visual, _ = run_tool("akis_analyze", start_seconds=1, duration_seconds=6, detail="high")
+        assert visual["mode"] == "visual" and visual["chunk_seconds"] == 10
+        info, parts = run_tool("akis_analysis", job_id=visual["job_id"], wait_seconds=25)
+        page = json.loads(parts[0]["text"])
+        assert info["next_index"] is None and info["status"] == "complete"
+        assert page["start"] == 1 and page["end"] == 7 and len(page["frame_seconds"]) > 1
+        assert page["sample_count"] > 10 and "segments" not in page and "events" not in page
+        image(parts[1])
+        print("PASS visual-only fallback, high detail time range")
         action("audio")
         until(status, lambda v: v and v["audio_shared"])
         for name, key in (("akis_transcribe", "segments"), ("akis_sounds", "events")):
@@ -112,6 +131,36 @@ def exercise(folder, proc, server, test_audio):
             assert data[key] and data["end"] <= 10.01
             assert all(0 <= row["start"] <= row["end"] <= 10.01 for row in data[key])
             print("PASS", name, len(data[key]), data.get("language"))
+        long_job, _ = run_tool("akis_sounds", start_seconds=0, duration_seconds=62)
+        assert long_job["end"] == min(before["duration"], 62) and long_job["mode"] == "sounds"
+        job = long_job["job_id"]
+        info, _ = run_tool("akis_analysis", job_id=job, action="pause")
+        assert info["status"] in ("paused", "complete")
+        run_tool("akis_analysis", job_id=job, action="resume")
+        cursor = 0
+        while cursor is not None:
+            info, parts = run_tool("akis_analysis", job_id=job, index=cursor, wait_seconds=25)
+            assert parts and info["status"] != "failed"
+            for item in parts:
+                chunk = json.loads(item["text"])
+                assert chunk["index"] == cursor and chunk["start"] == 30 * cursor
+                assert chunk["end"] <= long_job["end"] and "frame_seconds" not in chunk
+                cursor += 1
+            assert cursor == info["next_index"] or (cursor == info["total"] and info["next_index"] is None)
+            cursor = info["next_index"]
+        assert info["processed_until"] == long_job["end"]
+        run_tool("akis_analysis", job_id=job, action="cancel")
+        assert call("akis_analysis", job_id=job)["result"]["isError"]
+        combined, _ = run_tool("akis_analyze", mode="all")
+        assert combined["video"] and combined["audio"] and combined["end"] == before["duration"]
+        job = combined["job_id"]
+        action("audio")
+        until(status, lambda s: s == before)
+        assert call("akis_analysis", job_id=job)["result"]["isError"]
+        action("audio")
+        until(status, lambda s: s and s["audio_shared"])
+        assert call("akis_analysis", job_id=job)["result"]["isError"]
+        print("PASS long audio, pause/resume, cancellation and revoked session isolation")
         assert status()["position"] == before["position"]
         server.stdin.write(json.dumps(dict(jsonrpc="2.0", id="stop-audio", method="tools/call",
                                 params=dict(name="akis_transcribe", arguments=dict(

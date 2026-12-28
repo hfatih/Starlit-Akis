@@ -1,4 +1,4 @@
-AKIŞ  0.5.0    ·    Windows x64
+AKIŞ  0.6.0    ·    Windows x64
 
 Masaüstündeki Akış kısayolunu aç. Video aç düğmesiyle bir dosya seç,
 pencereye sürükle veya Son izlenen kartına bas.
@@ -114,12 +114,16 @@ Bağlı model, videonun herhangi bir anından kareleri ve o an görünen
 metin altyazısını isteyebilir. Başka videoya geçince paylaşım kapanır.
 Üstteki MCP düğmesine tıklayarak da paylaşımı durdurabilirsin.
 
-Konuşma ve ses analizi için GitHub Releases sayfasından MCP paketini indir.
-Ses-Kur.cmd ile modelleri kur. Paylaşım açıkken aynı menüde “Ses analizine
-izin ver” seçeneğini aç. Model en fazla 30 saniyelik kesitlerin konuşma
-metnini ve olası ses etiketlerini alabilir. Ham ses bilgisayarda kalır.
-Bağlı istemci metni ve etiketleri buluta iletebilir. Sonuçlar hatalı
-olabilir. Başka bir ses parçası seçince ses iznini tekrar açman gerekir.
+Tam tarama için GitHub Releases sayfasından Starlit-Akis-MCP.zip dosyasını
+ayrıca indir. Ses-Kur.cmd ile analiz ortamını kur. Codex kullanıyorsan
+skills\akis-video klasörünü Codex'in skills dizinine kopyalayıp yeniden başlat.
+Paylaşımı açtıktan sonra “$akis-video Bu videoyu baştan sona izle” yaz.
+
+Akış sahneleri otomatik seçer. Normal modda 30, ayrıntılı modda 10 saniyelik
+bölümler işler. Kısa olaylar kaçabilir. Aynı bağlantıda duraklatıp sürdürebilirsin.
+Konuşma ve ortam sesleri için “Ses analizine izin ver” seçeneğini ayrıca aç.
+Ham ses bilgisayarda kalır. İstemci, kareleri ve metinleri modele iletebilir.
+Ses parçası değiştiğinde ses iznini yeniden açman gerekir.
 
 GÖRÜNÜM
 

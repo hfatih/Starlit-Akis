@@ -17,17 +17,20 @@
   <img src="docs/home.png" width="920" alt="Akış ana ekranı, Video aç düğmesi ve son izlenen dosya">
 </div>
 
-## [0.5.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.5.0) · İzlediğin videoyu Codex ile incele
+## [0.6.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.6.0) · Akış’taki videoyu baştan sona incele
 
-“Bu karede ne yazıyor?”, “İlk 20 saniyede ne söyleniyor?” veya “Araç sesi ne zaman başlıyor?” diye sor. Akış, açık videonun istediğin bölümünü oynatma konumunu değiştirmeden inceler.
+> $akis-video Bu videoyu baştan sona izle. Ekranda ne değiştiğini, konuşmaları ve ortam seslerini zamanlarıyla anlat.
 
-| İstek | Akış’ın sağladığı bilgi |
+Akış videoyu otomatik bölümlere ayırır. [Codex becerisi](mcp/skills/akis-video/SKILL.md) bölüm bölüm seçilen kareleri okur, konuşmaları ve ses olaylarını aynı zaman çizelgesinde yorumlar. Oynatma konumun değişmez.
+
+| İstediğin inceleme | Nasıl çalışır? |
 | --- | --- |
-| Görüntüyü incele | Oynatma konumu, FPS, görünür metin altyazısı, tek kare veya bir aralıktan 2–6 kare |
-| Konuşmayı yazıya dök | Whisper Small ile dil ve zaman damgalı metin |
-| Ortam seslerini bul | YAMNet ile olası ses türleri, zaman aralığı ve model puanı |
+| Tam video | Sıfırdan son ana kadar tarar. Tek istekte 30 saniyeyi aşabilirsin. |
+| Hızlı bir sahne veya menü | Ayrıntılı mod saniyede yaklaşık 8 örnek alır ve 10 saniyelik bölümler hazırlar. |
+| Konuşma ve ses | Whisper Small konuşmayı zaman damgalarıyla yazıya döker. YAMNet olası sesleri ve zamanlarını işaretler. |
+| Uzun kayıt | İlerlemeyi görebilir, aynı MCP bağlantısında duraklatabilir, sürdürebilir veya iptal edebilirsin. |
 
-[**MCP eklentisini indir**](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) · [Kurulum ve izinler](#yapay-zekâyla-video-inceleme) · [Beş aracın teknik rehberi](mcp/README.md)
+**0.5.0’dan geçiyorsan** [MCP ZIP’ini](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) de güncelle. Oynatıcının güncelleyicisi eklentiyi ayrı tutar. [Kurulum ve izinler](#yapay-zekâyla-video-inceleme) · [Yedi MCP aracı](mcp/README.md)
 
 ### Windows dosya simgeleri
 
@@ -37,7 +40,7 @@ Akış’la açılan videoların dosya simgesinde pembe yıldızlı logo artık 
 
 Görev çubuğunda açık pencereler **Starlit Akış** adı ve yıldızlı uygulama simgesiyle gruplanır. Eski bir mpv kısayolunu elle sabitlediysen onu kaldırıp çalışan Akış’ı yeniden sabitleyebilirsin.
 
-**0.4.2 veya 0.4.3 kullanıyorsan** diğer Akış pencerelerini kapat ve **Ayarlar → Güncellemeler → Güncelle ve yeniden aç** seçeneğini kullan.
+**0.4.2 veya daha yeni bir sürüm kullanıyorsan** diğer Akış pencerelerini kapat ve **Ayarlar → Güncellemeler → Güncelle ve yeniden aç** seçeneğini kullan.
 
 ### Tek tıkla güncelleme
 
@@ -55,7 +58,7 @@ Akış açıldıktan beş saniye sonra ve açık kaldığı sürece altı saatte
 
 **Taşınabilir kullanım** için [ZIP arşivinin](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-Portable-x64.zip) tamamını yazılabilir bir klasöre çıkar ve `Akis.exe` dosyasını çalıştır. Oynatıcıyı başka bir yere taşırken klasörü bir arada tut.
 
-**0.4.1 veya daha eski sürümlerden geçiş** için 0.5.0’ı bir kez elle kurman gerekir. Önce Akış’ı kapat. Kurulu sürümde yeni MSI’ı çalıştır. Taşınabilir sürümde ZIP içindeki `Starlit-Akis` klasörünün içeriğini mevcut `Akis.exe` dosyasının yanına çıkar. Yer imlerini ve izleme konumlarını korumak için mevcut `portable_config` klasörünü silme.
+**0.4.1 veya daha eski sürümlerden geçiş** için 0.6.0’ı bir kez elle kurman gerekir. Önce Akış’ı kapat. Kurulu sürümde yeni MSI’ı çalıştır. Taşınabilir sürümde ZIP içindeki `Starlit-Akis` klasörünün içeriğini mevcut `Akis.exe` dosyasının yanına çıkar. Yer imlerini ve izleme konumlarını korumak için mevcut `portable_config` klasörünü silme.
 
 > Dosyalar kod imzası taşımıyor. Windows yayıncıyı doğrulayamayabilir. İndirdiğin paketin bütünlüğünü [SHA256SUMS.txt](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt) ile kontrol edebilirsin.
 
@@ -142,14 +145,17 @@ Sağ tıkla **Ayarlar** menüsünü aç. **Görüntü → Kadraj** ile videoyu s
 
 ## Yapay zekâyla video inceleme
 
-1. [MCP ZIP](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) dosyasını kalıcı bir klasöre çıkar. Codex CLI ve Windows Python başlatıcısı kurulu olmalı. Python 3.13 x64 hem görüntü hem ses için uygundur.
-2. **Codex-Bagla.cmd** dosyasını çalıştır. Taşınabilir sürüm için Akış klasöründeki `mpv.exe` dosyasını bu komutun üzerine sürükle. Codex’i yeniden başlat.
-3. Konuşma ve ortam sesi için **Ses-Kur.cmd** dosyasını bir kez çalıştır. Ayrı bir Python ortamı ile yaklaşık 500 MB model verisi kurulur. Yalnızca görüntü istiyorsan bu adımı atla.
-4. Video açıkken **Ctrl+Alt+M** ile paylaşımı başlat. **Ayarlar → Yapay zekâ · MCP → Ses analizine izin ver** ile sesi ayrıca aç. Tekrar **Ctrl+Alt+M** ile paylaşımı durdur.
+1. [MCP ZIP](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) dosyasını kalıcı bir klasöre çıkar. Codex CLI, Windows Python başlatıcısı ve Python 3.13 x64 bu kurulum için uygundur.
+2. **Codex-Bagla.cmd** dosyasını çalıştır. Taşınabilir Akış kullanıyorsan kendi `mpv.exe` dosyasını bu komut dosyasının üzerine sürükle. Aynı konumdaki mevcut bağlantıyı yeniden kurman gerekmez.
+3. **Ses-Kur.cmd** ile tam tarama için gereken Python ortamını kur veya güncelle. İlk kurulum yaklaşık 500 MB model verisi ve ek bağımlılıklar indirir. Tek kare, altyazı veya kısa görsel önizleme için bu adımı atlayabilirsin.
+4. ZIP içindeki `skills\akis-video` klasörünü `%USERPROFILE%\.codex\skills\` içine kopyala. Özel bir `CODEX_HOME` kullanıyorsan onun `skills` klasörünü seç. Codex’i yeniden başlat.
+5. Akış’ta video açıkken **Ctrl+Alt+M** ile paylaşımı başlat. Konuşma ve ortam sesleri için **Ayarlar → Yapay zekâ · MCP → Ses analizine izin ver** seçeneğini aç. Aynı kısayolla paylaşımı durdur.
 
-Ses araçları seçili gömülü parçanın her istekte 1–30 saniyesini inceler. Mikrofonu kullanmaz. Ham ses bilgisayarda kalır. Bağlı istemci seçilen kareleri, altyazıyı, konuşma metnini ve ses etiketlerini modele gönderebilir. Video değişince paylaşım kapanır. Otomatik döküm ve ses tahminleri hatalı olabilir.
+**Akış normal modda** saniyede yaklaşık 3 örnek alır ve 30 saniyelik bölümler üretir. Her bölümden en fazla dokuz kare seçilir. Kısa olaylar kaçabilir. Küçük bir yazıyı veya geçişi görmek için belirli bir zamanı daha ayrıntılı incelemesini iste.
 
-MCP paketi ayrıca güncellenir. [Diğer istemciler, güncelleme ve kaldırma](mcp/README.md) için bağlantı rehberine bak.
+**Ham ses bilgisayarda kalır.** Bağlı istemci kareleri, altyazıyı, konuşma metnini ve ses etiketlerini modele iletebilir. Büyük taramalarda sonuçlar geçici dosyaya taşınabilir. Video değişince izinler kapanır. İlgili izni kapatınca veya MCP bağlantısı kesilince tarama sonuçları silinir.
+
+[Diğer istemciler, ilerleme, duraklatma ve kaldırma](mcp/README.md)
 
 ## Nasıl çalışıyor?
 

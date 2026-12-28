@@ -1,6 +1,6 @@
 # Third-party software
 
-Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.com/hfatih/Starlit-Akis/tree/v0.5.0) contains the Rust launcher, Lua interface, GLSL shader, configuration, Windows helpers and installer. Akış launches mpv as a separate process. The Windows binaries of mpv are unmodified.
+Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.com/hfatih/Starlit-Akis/tree/v0.6.0) contains the Rust launcher, Lua interface, GLSL shader, configuration, Windows helpers and installer. Akış launches mpv as a separate process. The Windows binaries of mpv are unmodified.
 
 ## Playback engine
 
@@ -8,11 +8,13 @@ Starlit Akış is licensed under GPL-3.0-only. The [source tree](https://github.
 - The upstream build includes [FFmpeg](https://ffmpeg.org/), [libass](https://github.com/libass/libass), [libplacebo](https://code.videolan.org/videolan/libplacebo) and [LuaJIT](https://luajit.org/). See the upstream distribution for its component licenses. To see build information, run `mpv.com --version` in the installation folder.
 - Akış does not include mpv's file association scripts, optional Java archives or any video content. The package script verifies the upstream archive's SHA-256 before extracting it.
 
-## Optional MCP audio support
+## Optional MCP video and audio analysis
+
+The whole-video worker uses [PyAV](https://github.com/PyAV-Org/PyAV) (BSD-3-Clause) to decode video and audio. The Python environment installs it as a dependency of faster-whisper. Its wheels include FFmpeg components subject to their respective licenses.
 
 The player and MCP archives contain no neural-network weights. The optional setup script installs [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [NumPy](https://numpy.org/) (BSD-3-Clause) and their dependencies in a user-specific environment.
 
-It downloads [Whisper Small](https://huggingface.co/Systran/faster-whisper-small) (MIT, [OpenAI Whisper](https://github.com/openai/whisper)) and the [YAMNet ONNX conversion and AudioSet labels](https://huggingface.co/zeropointnine/yamnet-onnx) (Apache-2.0, [Google YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet)). Revisions and model checksums are pinned in [setup_audio.py](https://github.com/hfatih/Starlit-Akis/blob/v0.5.0/mcp/setup_audio.py).
+It downloads [Whisper Small](https://huggingface.co/Systran/faster-whisper-small) (MIT, [OpenAI Whisper](https://github.com/openai/whisper)) and the [YAMNet ONNX conversion and AudioSet labels](https://huggingface.co/zeropointnine/yamnet-onnx) (Apache-2.0, [Google YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet)). Revisions and model checksums are pinned in [setup_audio.py](https://github.com/hfatih/Starlit-Akis/blob/v0.6.0/mcp/setup_audio.py).
 
 ## Launcher
 

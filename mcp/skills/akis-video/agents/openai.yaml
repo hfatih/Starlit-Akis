@@ -1,0 +1,4 @@
+interface:
+  display_name: "Akış ile video izle"
+  short_description: "Kareleri, konuşmaları ve sesleri birlikte incele"
+  default_prompt: "$akis-video ile Akış üzerinden paylaştığım videoyu baştan sona izle ve önemli anları zamanlarıyla anlat."

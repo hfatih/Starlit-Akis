@@ -6,9 +6,17 @@
   <img src="docs/playback.png" width="920" alt="Playing a frame counter test clip with speed controls visible">
 </div>
 
-## [0.5.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.5.0) · Ask about the video you’re watching
+## [0.6.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.6.0) · Review an entire video with Codex
 
-Inspect a frame, sample up to six moments, read the current subtitle, transcribe speech with Whisper Small or find likely sounds with YAMNet. The optional [MCP add-on](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) works with Codex and other stdio clients. Playback stays where you left it.
+> $akis-video Watch the shared video from start to finish. Explain the changes on screen, speech and background sounds with timestamps.
+
+Akış automatically divides the recording into sections. The [Codex skill](mcp/skills/akis-video/SKILL.md) reviews selected frames alongside time-aligned transcripts and sound events. Your playback position stays put.
+
+- Request the entire video or a specific interval in one call. Requests longer than 30 seconds run in the background.
+- Check progress, pause at section boundaries, resume on the same connection or cancel the scan.
+- Use high detail for fast menus and short transitions. Whisper Small transcribes speech. YAMNet estimates which sounds are present.
+
+**Upgrading from 0.5.0?** Update the [MCP add-on](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) separately. The player updater leaves the add-on folder untouched. [Setup](#inspect-video-with-an-ai-assistant) · [Seven tools](mcp/README.md)
 
 ### File and taskbar icons
 
@@ -18,7 +26,7 @@ Videos associated with Akış now use a document icon with the pink star logo in
 
 Windows groups player windows under **Starlit Akış** with its own star icon. If you pinned mpv manually, unpin that shortcut and pin the running Akış window.
 
-**Using 0.4.2 or 0.4.3?** Close other Akış windows and select **Ayarlar → Güncellemeler → Güncelle ve yeniden aç**.
+**Using 0.4.2 or later?** Close other Akış windows and select **Ayarlar → Güncellemeler → Güncelle ve yeniden aç**.
 
 ### One-click updates
 
@@ -34,7 +42,7 @@ Checks send no media paths or preferences. Local playback also works offline.
 
 On Windows 10 or 11 x64, run the per-user MSI or extract the full ZIP to a writable folder and launch `Akis.exe`. The playback engine is included. The files are unsigned. You can compare the SHA-256 hash of your download with [the published checksums](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt).
 
-**Upgrading from 0.4.1 or earlier** · Install 0.5.0 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
+**Upgrading from 0.4.1 or earlier** · Install 0.6.0 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
 
 <a id="windows"></a>
 ## Set Akış as your default player
@@ -77,13 +85,16 @@ Drop a file into the window. Press **F** for fullscreen or drag the picture to a
 ## Inspect video with an AI assistant
 
 1. Extract the [MCP add-on](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) to a permanent folder. Install Codex CLI, Python 3.13 x64 and the Windows Python launcher.
-2. Run **Codex-Bagla.cmd**. For portable installations, drop the player’s `mpv.exe` onto that file. Restart Codex.
-3. For optional audio support, run **Ses-Kur.cmd**. It installs a dedicated Python environment plus about 500 MB of SHA-256 verified model data. Inference runs locally on the CPU.
-4. Open a video and press **Ctrl+Alt+M**. Grant audio access separately under **Ayarlar → Yapay zekâ · MCP → Ses analizine izin ver**. Press the shortcut again to stop sharing.
+2. Run **Codex-Bagla.cmd**. For portable installations, drop the player’s `mpv.exe` onto that file. Keep your existing registration if the paths are unchanged.
+3. Run **Ses-Kur.cmd** to install or update the local Python environment for whole-video scans and audio analysis. Initial setup downloads about 500 MB of models plus dependencies. Single frames, subtitles and short storyboards work without this step.
+4. Copy the bundled `skills\akis-video` directory into `%USERPROFILE%\.codex\skills\` or your custom `CODEX_HOME\skills` directory. Restart Codex.
+5. Open a video and press **Ctrl+Alt+M**. Grant audio access separately under **Ayarlar → Yapay zekâ · MCP → Ses analizine izin ver**. Press the shortcut again to stop sharing.
 
-Try “Transcribe the first 20 seconds, then tell me when the car engine is audible.” Each audio request covers 1–30 seconds of the selected embedded track. The audio tools return text, labels and timestamps. Raw audio stays on the computer. No microphone is used. The connected client can send frames, subtitles, transcripts and labels to your model provider. Recognition can be inaccurate.
+Normal scans sample about three frames per second in 30-second sections. High detail samples about eight per second in 10-second sections. Each section shows up to nine selected frames. Brief events may be missed and speech or sound labels may be inaccurate.
 
-Changing videos revokes access. Changing audio tracks resets audio permission. Update the add-on separately by replacing its files. To remove it, run `codex mcp remove akis` and remove the add-on folder and, optionally, `%LOCALAPPDATA%\Starlit-Akis-MCP\audio-v1`. See the [tool reference](mcp/README.md) for the stdio configuration.
+Raw audio stays on your computer. Your connected client can send frames, subtitles, transcripts and labels to your model provider. Large results can spill to temporary storage. Revoking the relevant permission, changing files or closing the MCP connection clears the scan.
+
+To remove the add-on, run `codex mcp remove akis` and remove the add-on and skill folders. Optionally remove `%LOCALAPPDATA%\Starlit-Akis-MCP\audio-v1`. See the [tool reference](mcp/README.md) for the stdio configuration.
 
 ## Under the hood
 

@@ -210,9 +210,13 @@ if ($signing) { Invoke-AkisSignature $msi }
 $addon = Join-Path $build 'Starlit-Akis-MCP'
 $addonZip = "$addon.zip"
 New-Item -ItemType Directory -Path $addon | Out-Null
-foreach ($file in 'akis_mcp.py','audio_worker.py','setup_audio.py','test_mcp.py','README.md','Codex-Bagla.cmd','Ses-Kur.cmd') {
+foreach ($file in 'akis_mcp.py','audio_worker.py','video_worker.py','setup_audio.py','test_mcp.py','README.md','Codex-Bagla.cmd','Ses-Kur.cmd') {
     Copy-Item -LiteralPath "mcp\$file" -Destination $addon
 }
+$skill = Join-Path $addon 'skills\akis-video'
+New-Item -ItemType Directory -Path "$skill\agents" -Force | Out-Null
+Copy-Item -LiteralPath 'mcp\skills\akis-video\SKILL.md' -Destination $skill
+Copy-Item -LiteralPath 'mcp\skills\akis-video\agents\openai.yaml' -Destination "$skill\agents"
 Copy-Item -LiteralPath 'LICENSE','THIRD-PARTY.md' -Destination $addon
 [System.IO.Compression.ZipFile]::CreateFromDirectory($addon,$addonZip,[System.IO.Compression.CompressionLevel]::Optimal,$true)
 $hashes = foreach ($artifact in $msi,$zip,$addonZip) {

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Short-lived, offline analysis of 16 kHz mono PCM from Akış. Never receives a media path."""
+"""Offline speech and sound analysis for 16 kHz mono PCM from Akış."""
 import csv
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
@@ -13,14 +14,18 @@ RATE = 16000
 THREADS = min(4, max(1, (os.cpu_count() or 2) // 2))
 
 
-def transcript(samples, start, language):
+@lru_cache(maxsize=1)
+def speech_model():
     from faster_whisper import WhisperModel
 
-    model = WhisperModel(str(ROOT / "small"), device="cpu", compute_type="int8",
+    return WhisperModel(str(ROOT / "small"), device="cpu", compute_type="int8",
                          cpu_threads=THREADS, local_files_only=True)
-    segments, info = model.transcribe(
+
+
+def transcript(samples, start, language, bounds=None):
+    segments, info = speech_model().transcribe(
         samples, language=None if language == "auto" else language, beam_size=3,
-        condition_on_previous_text=False, vad_filter=True,
+        condition_on_previous_text=False, vad_filter=True, word_timestamps=bounds is not None,
         vad_parameters={"min_silence_duration_ms": 450}, temperature=0,
     )
     # Whisper aligns tokens in discrete time steps and may overshoot the cut.
@@ -29,13 +34,28 @@ def transcript(samples, start, language):
     for segment in segments:
         left = max(0, segment.start)
         right = min(duration, segment.end)
-        if left < right and segment.text.strip() and segment.no_speech_prob < .8:
+        content = segment.text
+        if bounds:
+            def included(a, b):
+                return bounds[0] <= start + (a + b) / 2 < bounds[1]
+            if segment.words:
+                words = [w for w in segment.words if included(w.start, w.end)]
+                if not words:
+                    continue
+                left, right = words[0].start, words[-1].end
+                content = "".join(w.word for w in words)
+            elif not included(left, right):
+                continue
+            left = max(left, bounds[0] - start)
+            right = min(right, bounds[1] - start)
+        if left < right and content.strip() and segment.no_speech_prob < .8:
             rows.append({"start": round(start + left, 3), "end": round(start + right, 3),
-                         "text": segment.text.strip()})
+                         "text": content.strip()})
     return {"language": info.language if rows else None, "segments": rows}
 
 
-def sounds(samples, start):
+@lru_cache(maxsize=1)
+def sounds_model():
     import onnxruntime as ort
 
     with (ROOT / "yam/yamnet_class_map.csv").open(encoding="utf-8", newline="") as handle:
@@ -44,6 +64,11 @@ def sounds(samples, start):
     opts.intra_op_num_threads = THREADS
     model = ort.InferenceSession(str(ROOT / "yam/yamnet.onnx"), opts,
                                  providers=["CPUExecutionProvider"])
+    return model, labels
+
+
+def sounds(samples, start):
+    model, labels = sounds_model()
     scores = model.run(["output_0"], {"waveform": samples})[0]
     # YAMNet produces 0.96 s windows with a 0.48 s hop. Merge consecutive
     # detections and cap noisy results rather than labelling every instant.
