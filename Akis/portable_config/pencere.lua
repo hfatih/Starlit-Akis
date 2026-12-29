@@ -225,7 +225,7 @@ local function publish()
         sid=mp.get_property_number("current-tracks/sub/id")
     end
     local json=utils.format_json({
-        player_version="0.10.0", subtitle_track=sid, subtitle_delay=sid and mp.get_property_number("sub-delay",0),
+        player_version="0.10.1", subtitle_track=sid, subtitle_delay=sid and mp.get_property_number("sub-delay",0),
         audio_session=audio_session,audio_track=audio_track,
         session=session, tick=tonumber(kernel.GetTickCount64()), pid=tonumber(pid),
         path=fullpath, track=mp.get_property_number("vid"),

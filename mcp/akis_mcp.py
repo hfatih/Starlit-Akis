@@ -35,7 +35,8 @@ def unpack(data, folder):
 
 
 class Runtime:
-    def __init__(self, player):
+    def __init__(self, player, require_bundle=False):
+        self.require_bundle = require_bundle
         self.player = player
         self.updater = player.with_name("Akis.Update.exe")
         self.current = self.workspace = self.stamp = None
@@ -65,7 +66,7 @@ class Runtime:
             if self.current and self.stamp == stamp:
                 return False
             try:
-                if not stamp and self.workspace:
+                if not stamp and (self.workspace or self.require_bundle):
                     raise FileNotFoundError("player update in progress")
                 self.load(stamp)
                 return True
@@ -87,7 +88,7 @@ class Runtime:
                     workspace = tempfile.TemporaryDirectory(prefix="akis-runtime-")
                     unpack(result.stdout, Path(workspace.name))
                     source = Path(workspace.name) / "server.py"
-                elif result.stdout or result.returncode != 1 or self.workspace:
+                elif result.stdout or result.returncode != 1 or self.workspace or self.require_bundle:
                     raise ValueError("unexpected updater response")
                 # 0.8 and earlier return 1 for unknown flags. Keep the adjacent
                 # add-on available until the first player upgrade.
@@ -108,10 +109,13 @@ class Runtime:
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--player", type=Path, required=True)
-    player = args.parse_args().player.resolve()
+    args.add_argument("--require-bundle", action="store_true",
+                      help="Use only the MCP service embedded in Akış 0.9 or newer.")
+    options = args.parse_args()
+    player = options.player.resolve()
     if player.name.lower() != "mpv.exe" or not player.is_file():
         args.error("Akış mpv.exe bulunamadı.")
-    runtime = Runtime(player)
+    runtime = Runtime(player, options.require_bundle)
     initialized = False
     try:
         for line in sys.stdin.buffer:
@@ -134,7 +138,7 @@ def main():
                     if not isinstance(request, dict) or "id" not in request:
                         continue
                     response = {"jsonrpc": "2.0", "id": request["id"], "error": {
-                        "code": -32603, "message": "Akış MCP paketi açılamadı. Güncellemenin tamamlanmasını bekleyin."}}
+                        "code": -32603, "message": "Akış MCP paketi açılamadı. Güncellemeyi tamamlayın ve Akış 0.9+ yolunu denetleyin."}}
             if response is not None:
                 sys.stdout.buffer.write(json.dumps(response, ensure_ascii=True).encode("ascii") + b"\n")
                 sys.stdout.buffer.flush()

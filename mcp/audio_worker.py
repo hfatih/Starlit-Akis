@@ -310,6 +310,7 @@ def main():
     result.update(start=round(start, 3), end=round(start + len(samples) / RATE, 3))
     if channels == 2 and not result.get("silence"):
         result.update(separate["analyze"](samples, start, transcribe, sounds_model))
+        separate["review"](result, samples, side, start, transcribe)
         separate["compare"](result)
         result.update(backend["stats"]())
     mark_tail(result, result["end"])

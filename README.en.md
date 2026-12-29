@@ -6,11 +6,19 @@
   <img src="docs/playback.png" width="920" alt="Playing a frame counter test clip with speed controls visible">
 </div>
 
-## [0.10.0](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.10.0) · Follow speech across scene and audio boundaries
+## [0.10.1](https://github.com/hfatih/Starlit-Akis/releases/tag/v0.10.1) · Overlapping speech and Codex connections
 
-Akış checks words on both sides of a decoding boundary and retries missed speech in shorter windows. It compares overlapping voices against stereo evidence, reads thick captions twice and can flag a Turkish question particle that changes the meaning of a line. For clear face tracks, it estimates a possible audio and mouth movement offset. The estimate never changes your playback settings.
+Akış checks overlapping voices using several short audio windows. It keeps the first transcript, shows which words recur at matching timestamps and lists alternative readings. An ellipsis marks a gap between words when the intervening speech is unclear.
 
-**From 0.9.0** · The in-player update includes the server. To get the new connector, skill and optional model installer, extract the [MCP ZIP](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) in place and refresh the skill. **Turbo-Kur.cmd** downloads about 1.62 GB for Whisper Large-v3 Turbo plus about 1.3 GB if NVIDIA packages are missing. CUDA automatically selects the installed Turbo model. Small remains available on GPU and CPU. The updated skill can open a fresh connection for a stale Codex session without changing permissions.
+The Codex connector checks the server bundled with the player before changing your registration. If it cannot load that bundle, it reports the problem instead of silently starting an older copy.
+
+### Updating
+
+1. Choose **Güncelle ve yeniden aç** in Akış. The player and its MCP server update together. Your settings, playback positions and installed models stay in place.
+2. **If you use Codex**, extract the [MCP ZIP](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) into your existing add-on folder. Run **Codex-Bagla.cmd** once to switch to the new launcher and update the `skills/akis-video` folder.
+3. If a chat still shows the previous version, toggle **akis** off and on in Codex’s MCP server settings. Share the video and ask for `akis_status` in a new message. Check that `version_match` is true and `mcp_source` is `player`.
+
+### Video analysis
 
 > $akis-video Review the whole video. Use numbered speakers, connect the dialogue to the action on screen and flag any uncertain passages.
 
@@ -22,13 +30,13 @@ Akış automatically divides the recording into sections. The [Codex skill](mcp/
 - Akış retries gaps where it detects speech but gets no words. Remaining gaps include timestamps.
 - In high detail, Conv-TasNet estimates two speech sources even from mono audio. Akış transcribes each candidate and separately checks stereo differences. Crosstalk can still produce misleading words.
 - YuNet locates facial landmarks. Akış compares mouth motion with nearby movement during each line. A clear candidate includes a timestamp and a box. Dubbing, games and camera motion can mislead this estimate.
-- Optional **GPU-Kur.cmd** adds about 1.3 GB of NVIDIA dependencies. Whisper tries CUDA and falls back to CPU. Vision, OCR and audio separation run on CPU.
+- Optional **GPU-Kur.cmd** adds about 1.3 GB of NVIDIA dependencies. For Whisper Large-v3 Turbo, **Turbo-Kur.cmd** downloads about 1.62 GB of model data and keeps Small installed. Whisper tries CUDA and falls back to CPU. Vision, OCR and audio separation run on CPU.
 - Compare speech with a selected embedded text track or bright centered captions in the picture. High detail runs a second audio pass and suggests changes supported by both sources. The first transcript stays intact.
 - Check both player and server versions in `akis_status`. Drop your player's `mpv.exe` onto `Codex-Bagla.cmd` to check changed paths and confirm a repair.
 - WeSpeaker groups similar voices within a scan. Short or overlapping lines may be unassigned or attributed incorrectly.
 - A shared video pauses on its final frame even in a playlist. Keep that window open to finish reading the scan.
 
-**Moving from 0.8.0?** Update the player and extract the [MCP add-on](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) to its current folder once. Rerun **Ses-Kur.cmd** to add about 20 MB of model files, refresh the skill and restart Codex. Future server code loads from the player. New models, Python dependencies and skill files are managed separately. [Setup](#inspect-video-with-an-ai-assistant) · [Seven tools](mcp/README.md)
+**Moving from 0.8.0?** Follow the connection steps above, then run **Ses-Kur.cmd** to add about 20 MB of missing model files. Models, Python dependencies and the Codex skill update separately. [Setup](#inspect-video-with-an-ai-assistant) · [Seven tools](mcp/README.md)
 
 ### File and taskbar icons
 
@@ -54,7 +62,7 @@ Checks send no media paths or preferences. Local playback also works offline.
 
 On Windows 10 or 11 x64, run the per-user MSI or extract the full ZIP to a writable folder and launch `Akis.exe`. The playback engine is included. The files are unsigned. You can compare the SHA-256 hash of your download with [the published checksums](https://github.com/hfatih/Starlit-Akis/releases/latest/download/SHA256SUMS.txt).
 
-**Upgrading from 0.4.1 or earlier** · Install 0.10.0 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
+**Upgrading from 0.4.1 or earlier** · Install 0.10.1 manually once to enable future in-app updates. Quit Akış and run the new MSI. For a portable update, extract the contents of the ZIP’s `Starlit-Akis` folder next to your existing `Akis.exe`. Keep the existing `portable_config` folder to preserve bookmarks and playback positions.
 
 <a id="windows"></a>
 ## Set Akış as your default player
@@ -97,7 +105,7 @@ Drop a file into the window. Press **F** for fullscreen or drag the picture to a
 ## Inspect video with an AI assistant
 
 1. Extract the [MCP add-on](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) to a permanent folder. Install Codex CLI, Python 3.13 x64 and the Windows Python launcher.
-2. Run **Codex-Bagla.cmd**. For portable installations, drop the player’s `mpv.exe` onto that file. Keep your existing registration if the paths are unchanged.
+2. Run **Codex-Bagla.cmd**. For portable installations, drop the player’s `mpv.exe` onto that file. The first switch to the new launcher can ask for confirmation even if the paths are unchanged.
 3. Run **Ses-Kur.cmd** to install or update the local Python environment for whole-video scans and audio analysis. Initial setup downloads about 520 MB of models plus dependencies. Single frames, subtitles and short storyboards work without this step.
 4. Copy the bundled `skills\akis-video` directory into `%USERPROFILE%\.codex\skills\` or your custom `CODEX_HOME\skills` directory. Restart Codex.
 5. Open a video and press **Ctrl+Alt+M**. Grant audio access separately under **Ayarlar → Yapay zekâ · MCP → Ses analizine izin ver**. Press the shortcut again to stop sharing.

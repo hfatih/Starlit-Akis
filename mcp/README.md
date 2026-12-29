@@ -4,9 +4,9 @@ Akış’ta paylaştığın videoyu tek bir kareden başlayarak veya baştan son
 
 ## Kurulum
 
-1. Windows x64 için [Akış 0.10.0 veya daha yenisini](https://github.com/hfatih/Starlit-Akis/releases/latest) kur. [MCP ZIP dosyasını](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) kalıcı bir klasöre çıkar. Oynatıcı güncellemesi bu klasöre dokunmaz.
+1. Windows x64 için [Akış 0.10.1 veya daha yenisini](https://github.com/hfatih/Starlit-Akis/releases/latest) kur. [MCP ZIP dosyasını](https://github.com/hfatih/Starlit-Akis/releases/latest/download/Starlit-Akis-MCP.zip) kalıcı bir klasöre çıkar. Oynatıcı güncellemesi bu klasöre dokunmaz.
 2. Python 3.10+ ve Windows Python başlatıcısını kur. Tam tarama ve ses için **Python 3.11–3.13 x64** gerekir. Tek sürümle çalışmak için Python 3.13 x64 seçebilirsin.
-3. Codex CLI kuruluysa **Codex-Bagla.cmd** dosyasını çalıştır. Taşınabilir Akış kullanıyorsan Akış’ın kendi `mpv.exe` dosyasını komut dosyasının üzerine sürükle. Bağlantı kişisel Codex profiline eklenir. Aynı yollar korunur. Standart bir kayıtta yol değiştiyse onay istenir. Özel ayarlı veya devre dışı kayıtlar korunur. Codex’i yeniden başlat.
+3. Codex CLI kuruluysa **Codex-Bagla.cmd** dosyasını çalıştır. Taşınabilir Akış kullanıyorsan Akış’ın kendi `mpv.exe` dosyasını komut dosyasının üzerine sürükle. Bağlantı kişisel Codex profiline eklenir. Bağlantı komutu önce oynatıcıdaki MCP paketini yükleyip sürümü doğrular. Standart kayıtta başlatıcı değiştiyse onay istenir. Özel ayarlı veya devre dışı kayıtlar korunur. Yeni kayıtlarda `--require-bundle`, Akış 0.9+ içindeki sunucuyu zorunlu tutar. Oynatıcı paketi okunamazsa eski bir klasör kopyasıyla devam etmez.
 4. **Tam video taraması veya ses analizi** için **Ses-Kur.cmd** dosyasını çalıştır. İlk kurulum PyPI üzerinden ayrı bir Python ortamı kurar ve Hugging Face’ten yaklaşık 520 MB model verisi indirir. Bağımlılıklar için ayrıca alan gerekir. Modellerin SHA-256 değerleri doğrulanır. Analiz çevrimdışı çalışır. Varsayılan kurulumda CPU kullanılır. Mikrofon, ekran kaydı, sistem sesleri ve harici FFmpeg kurulumu gerekmez.
 5. **İsteğe bağlı NVIDIA hızlandırması** için güncel sürücüyle **GPU-Kur.cmd** çalıştır. Yaklaşık 1,3 GB ek CUDA 12 ve cuDNN 9 paketi indirilir. Whisper önce GPU’yu dener. Başlatma veya çıkarım hatasında CPU ile yeniden dener. Yalnızca CPU için MCP işleminin ortamında AKIS_DEVICE=cpu ayarla. Görüntü, OCR, ses ayrıştırma ve ses etiketleme CPU’da kalır.
 6. **Whisper Large-v3 Turbo** için aynı ZIP’ten **Turbo-Kur.cmd** çalıştır. Önce temel ortamı ve GPU bağımlılıklarını denetler. Turbo yaklaşık 1,62 GB ek indirme gerektirir. Daha önce kurulan Small korunur. İndirme yalnız kurulumda yapılır.
@@ -27,7 +27,7 @@ Başka bir stdio MCP istemcisinde aşağıdaki yolları kendi kurulumuna göre d
   "mcpServers": {
     "akis": {
       "command": "py",
-      "args": ["-3", "-I", "-B", "C:/Starlit-Akis-MCP/akis_mcp.py", "--player", "C:/Akis/mpv.exe"]
+      "args": ["-3", "-I", "-B", "C:/Starlit-Akis-MCP/akis_mcp.py", "--player", "C:/Akis/mpv.exe", "--require-bundle"]
     }
   }
 }
@@ -72,6 +72,7 @@ Ayrıntılı taramada (mode="all", detail="high") aynı zaman aralığını fark
 
 | Alan | Yorum |
 | --- | --- |
+| `overlap_review` | Durum yanıtında `true` ise kısa döküm ve ayrıntılı tarama, örtüşen konuşmaları farklı sürelerle tekrar dinleyebilir. İlgili satırlarda `supported` en az iki okumada yakın zamanlarda tekrarlanan sözcükleri, `readings` olası okumaları gösterir. Bu okumalar aynı modelden gelir. Eksik veya kesilmiş sözleri tahminle tamamlama. Özgün `text` değeri korunur. |
 | `voice_pairs` | Conv-TasNet, mono karışım dahil sesi kısa pencerelerde iki kanala ayırır. İki kanalda da konuşma, yeterli enerji ve ayrı metin bulunursa iki dil ve metin adayı döner. Kanal sırası her pencerede değişebilir. Boş liste konuşmaların çakışmadığını kanıtlamaz. |
 | `segments[].visual_speaker` | YuNet yüz noktalarını bulur. Ağız hareketi çevresinden belirgin biçimde fazlaysa zaman, kısa süreli iz numarası ve 0–1 ölçeğinde sol, üst, genişlik, yükseklik döner. Birden çok benzer adayda alan boş kalır. İz numarası ile ses numarası bağımsızdır. Oyun animasyonu, dublaj ve kamera hareketi yanıltabilir. |
 | `separator_status`, `visual_speaker_status` | ready, run_setup veya model_error. Eksik modeller ana konuşma dökümünü engellemez. |
@@ -100,11 +101,20 @@ Süslemeli yazı, hızlı altyazı, çeviri ve müzik hatalı sonuç verebilir. 
 
 ## Bağlantı denetimi
 
-0.10.0 ile paylaşım açıkken version_match ve mcp_source alanlarını denetle. Oynatıcı değişirken yeni bağlantı betiği geçici kilitleri yeniden dener ve güncellemeyi destekleyen istemciye araç listesi değişikliğini bildirir. Sunucu 0.9.0’dan itibaren oynatıcıyla yenilenir. Yeni bağlantı betiği, model kurucusu ve beceri için 0.10.0 eklenti ZIP’ini bir kez mevcut eklenti klasörüne çıkar ve varsa beceri klasörünü güncelle.
+**0.10.1’e geçerken** güncel MCP ZIP’ini mevcut eklenti klasörüne çıkar, **Codex-Bagla.cmd** çalıştır ve beceriyi yenile. Oynatıcıdaki sunucu otomatik güncellenir. Codex’in başlattığı betik ve beceri ayrı dosyalardır. Eski standart kaydı yeni başlatıcıya geçirmek için aynı yollarda da onay istenebilir.
 
-Eski bir Codex süreci hâlâ 0.8.x gösteriyorsa güncel akis-video becerisi standart yerel kaydı yeni bir bağlantıyla kontrol edebilir. Kayıtlı klasörde py -3.13 -I -B -u skills/akis-video/fresh.py komutu paylaşım durumunu gösterir. --scan --mode all seçeneği iki izin de açıksa taramayı okur. Çıktı görüntü içerebilir. Yalnızca yerel istemcide kullan. Yardımcı özel veya kapalı kaydı değiştirmez ve kullanıcı izni açmaz. Mevcut bağlantının eski süreç belleği ancak istemci süreci yenilenince değişir.
+Videoyu paylaş ve `akis_status` çağır. Yeni sürümde aşağıdaki alanları kontrol edebilirsin.
 
-Aynı Windows oturumunda `akis_status` çağır. 0.8.0 ve üzeri oynatıcı açıksa paylaşımın kapalı olduğunu, algılanmıyorsa önce oynatıcıyı açman gerektiğini bildirir. Denetim için kullanılan Windows olay nesnesi dosya adı veya görüntü içermez. İzinler açıldıktan sonra `player_version`, `mcp_version` ve `audio_shared` alanlarını doğrula. `legacy` eski oynatıcıyı, sürüm alanlarının hiç gelmemesi eski bir sunucuyu gösterebilir. ZIP’i güncelledikten sonra Codex’i tamamen kapatıp aç. Yeni bağlantı mevcut paylaşımı görür, eski tarama kimliği taşınmaz.
+| Alan | Beklenen değer |
+| --- | --- |
+| `player_version` ve `mcp_version` | İkisi de `0.10.1` |
+| `mcp_source` ve `version_match` | `player` ve `true` |
+| `overlap_review` | `true`, çakışan konuşmaları yeniden inceleme desteğini gösterir |
+| `audio_shared` | Yalnızca ses paylaşımına izin verdiysen `true` |
+
+Açık sohbet eski sürümü gösterirse önce devam eden taramayı bitir. Codex ayarlarında **MCP sunucuları → akis** anahtarını kapatıp aç. Yeni bir mesajda `akis_status` ile doğrula. Yenilenen bağlantı önceki taramanın kimliğini taşımaz. Video ve ses paylaşım izinleri ayrı çalışır.
+
+Standart ve etkin bir Codex kaydını ayrıca sınamak için eklenti klasöründe `py -3.13 -I -B -u skills/akis-video/fresh.py` çalıştırabilirsin. Bu komut yeni bir bağlantı açar. Açık sohbetin kullandığı süreci ayrıca kontrol et. İki izin de açıksa `--scan --mode all` tam taramayı okur. Çıktı görüntü içerebilir.
 
 ## Video bittiğinde
 
@@ -140,9 +150,9 @@ Tarama tek MCP bağlantısına bağlıdır. Sonuçların ilk 16 MiB’ı bellekt
 
 ## Güncelleme ve kaldırma
 
-**0.8.x ve öncesinden geçiş** · Oynatıcıyı güncelle, [0.10.0 MCP ZIP’ini](https://github.com/hfatih/Starlit-Akis/releases/download/v0.10.0/Starlit-Akis-MCP.zip) mevcut eklenti klasörüne bir kez çıkar. **Ses-Kur.cmd** ile eksik modelleri kur. 0.8.0’dan geçişte yaklaşık 20 MB ek model indirilir. Mevcut dosyalar SHA-256 ile doğrulanır. Kullanıyorsan beceri dosyasını yenile ve Codex’i yeniden başlat.
+**0.8.x ve öncesinden geçiş** · Oynatıcıyı güncelle, [0.10.1 MCP ZIP’ini](https://github.com/hfatih/Starlit-Akis/releases/download/v0.10.1/Starlit-Akis-MCP.zip) mevcut eklenti klasörüne çıkar. **Codex-Bagla.cmd** ile kaydı güncelle. **Ses-Kur.cmd** ile eksik modelleri kur. 0.8.0’dan geçişte yaklaşık 20 MB ek model indirilir. Mevcut dosyalar SHA-256 ile doğrulanır. Kullanıyorsan beceri dosyasını yenile ve Codex’i yeniden başlat.
 
-**0.9.0 ve sonrası** · Akış güncellemesini onayladığında MCP sunucusu aynı MSI veya taşınabilir ZIP ile gelir. Sabit bağlantı betiği her istekte Akis.Update.exe dosyasının değişip değişmediğini kontrol eder. Değiştiğinde içindeki sunucuyu geçici bir klasöre yükler. Paylaşım açıksa akis_status içindeki mcp_source alanı player olur. Eski oynatıcıda eklenti kopyası kullanılır ve standalone görünür. Güncelleme öncesi taramayı bitir. Aktif iş ve geçici paylaşım izni taşınmaz. Oynatıcının kullanıcı verileri, Codex kaydı, yerel Python ortamı ve model klasörü ayrı tutulur. Yeni bir model, bağımlılık veya beceri gerektiğinde ilgili sürüm notunu izle. Oynatıcıyı taşırsan yeni mpv.exe dosyasını Codex-Bagla.cmd üzerine bırak.
+**0.9.0 ve sonrası** · Akış güncellemesini onayladığında MCP sunucusu aynı MSI veya taşınabilir ZIP ile gelir. Sabit bağlantı betiği her istekte Akis.Update.exe dosyasının değişip değişmediğini kontrol eder. Değiştiğinde içindeki sunucuyu geçici bir klasöre yükler. Paylaşım açıksa akis_status içindeki mcp_source alanı player olur. Yeni Codex kaydı `--require-bundle` kullanır. `standalone` görüyorsan bağlantı komutunu ve oynatıcı yolunu kontrol et. Güncelleme öncesi taramayı bitir. Aktif iş ve geçici paylaşım izni taşınmaz. Oynatıcının kullanıcı verileri, Codex kaydı, yerel Python ortamı ve model klasörü ayrı tutulur. Yeni bir model, bağımlılık veya beceri gerektiğinde ilgili sürüm notunu izle. Oynatıcıyı taşırsan yeni mpv.exe dosyasını Codex-Bagla.cmd üzerine bırak.
 
 Kaldırırken `codex mcp remove akis` komutunu çalıştır. Kopyaladığın `skills\akis-video` klasörünü, MCP klasörünü ve istersen yalnızca yerel analiz ortamını içeren `%LOCALAPPDATA%\Starlit-Akis-MCP\audio-v1` klasörünü sil. Oynatıcının ayarları ayrı tutulur.
 

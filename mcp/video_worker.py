@@ -249,6 +249,8 @@ def audio_pages(stack, config):
                 if config.get("detail") or config["mode"] == "speech" or not config.get("has_side"):
                     core = pcm[round((a-left)*RATE):round((b-left)*RATE), 0]
                     page.update(audio["separate"]["analyze"](core, a, audio["transcribe"], audio["sounds_model"]))
+                    channel = pcm[round((a-left)*RATE):round((b-left)*RATE), 1] if side is not None else None
+                    audio["separate"]["review"](page, core, channel, a, audio["transcribe"])
                 audio["separate"]["compare"](page)
                 if config.get("detail") and config["mode"] == "all":
                     page["_levels"] = motion_api["envelope"](core)

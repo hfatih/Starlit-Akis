@@ -1,4 +1,4 @@
-AKIŞ  0.10.0    ·    Windows x64
+AKIŞ  0.10.1    ·    Windows x64
 
 Masaüstündeki Akış kısayolunu aç. Video aç düğmesiyle bir dosya seç,
 pencereye sürükle veya Son izlenen kartına bas.
@@ -108,8 +108,13 @@ PNG görüntüleri portable_config/Kareler içine kaydedilir.
 
 YAPAY ZEKÂ İLE VİDEO İNCELEME
 
-MCP bağlantısını bir kez kur. Sonraki oynatıcı güncellemeleri
-MCP sunucusunu da yeniler. Ses-Kur.cmd yerel modelleri doğrular.
+Oynatıcı güncellemeleri MCP sunucusunu da yeniler. Eski bir bağlantı
+kullanıyorsan 0.10.1 MCP ZIP dosyasını eklenti klasörüne çıkar ve
+Codex-Bagla.cmd ile kaydı bir kez güncelle. Codex eski sürümü gösterirse
+MCP sunucularında sadece akis bağlantısını kapatıp aç.
+Üst üste gelen seslerde Akış farklı zaman aralıklarını yeniden dinler.
+Üç nokta, arada doğrulanamayan sözcüklere işaret edebilir.
+Ses-Kur.cmd yerel modelleri doğrular.
 NVIDIA için GPU-Kur.cmd, daha büyük konuşma modeli için Turbo-Kur.cmd
 isteğe bağlıdır. Turbo modelini ayrıca yaklaşık 1,62 GB olarak indirir.
 Ses ve görüntü eşleşmeleri tahmindir. Akış oynatma gecikmeni değiştirmez.

@@ -20,7 +20,8 @@ def registered():
     if (not spec.get("enabled", True) or spec.get("disabled_tools") or "enabled_tools" in spec
             or spec.get("env") or spec.get("env_vars") or spec.get("cwd")
             or not interpreter.is_absolute() or interpreter.name.lower() != "python.exe"
-            or len(args) != 5 or args[:2] != ["-I", "-B"] or args[3] != "--player"
+            or len(args) < 5 or args[5:] not in ([], ["--require-bundle"])
+            or args[:2] != ["-I", "-B"] or args[3] != "--player"
             or Path(args[2]).name != "akis_mcp.py" or Path(args[4]).name.lower() != "mpv.exe"
             or not all(p.is_file() and p.is_absolute() and not p.drive.startswith("\\")
                        for p in (interpreter, Path(args[2]), Path(args[4])))):

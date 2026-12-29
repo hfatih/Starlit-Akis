@@ -98,9 +98,10 @@ def exercise(folder, proc, server, test_audio, full):
     assert before["paused"] and abs(before["position"] - 2.5) < .1, before
     assert before["subtitle"] == "Akış · Çığ Şölen", before
     assert "path" not in before and "pid" not in before
-    assert before["mcp_version"] == "0.10.0" and not before["at_end"]
+    assert before["mcp_version"] == "0.10.1" and not before["at_end"]
     assert before["player_version"] == before["mcp_version"]
     assert before["mcp_source"] == "player" and before["version_match"], before
+    assert before["overlap_review"] is True
     assert not before["embedded_subtitle"]  # the temporary SRT must not be opened by the worker
     # A new stdio client can read a currently shared video without inheriting a job.
     with sp.Popen(server.args, cwd=folder, stdin=sp.PIPE, stdout=sp.PIPE, text=True,
@@ -236,6 +237,11 @@ def exercise(folder, proc, server, test_audio, full):
                             if face:
                                 assert face["uncertain"] and row["start"] <= face["at"] <= row["end"]
                                 assert all(0 <= v <= 1 for v in face["box"])
+                        for row in page["segments"] + page["overlaps"]:
+                            if "overlap_review" in row:
+                                check = row["overlap_review"]
+                                assert check["uncertain"] and check["supported"] and check["readings"]
+                                print("REVIEW", row["start"], row["text"], check)
                         print("FRAMES", cursor, len(page["frame_seconds"]), "audio", page["audio_coverage"])
                         print("AUDIT", cursor, page["speech_model"], page["audio_coverage"],
                               [s["visual_speaker"]["sync"] for s in page["segments"] if s.get("visual_speaker")
@@ -315,7 +321,7 @@ def run(folder, player, clip, test_audio, full):
            "--hr-seek=yes", "--hr-seek-demuxer-offset=3",
            "--script=portable_config/scripts/osc.lua", "--script=probe.lua", "--input-conf=portable_config/input.conf",
            "--sub-file=test.srt", "--sid=1", "--log-file=probe.log", "--", clip, clip]
-    mcp = [sys.executable, "-I", "-B", Path(__file__).resolve().with_name("akis_mcp.py"), "--player", binary]
+    mcp = [sys.executable, "-I", "-B", Path(__file__).resolve().with_name("akis_mcp.py"), "--player", binary, "--require-bundle"]
     common = dict(cwd=folder, creationflags=sp.CREATE_NO_WINDOW)
     with sp.Popen(mcp, stdin=sp.PIPE, stdout=sp.PIPE, text=True, encoding="utf8", **common) as server:
         with sp.Popen(cmd, **common) as proc:

@@ -249,6 +249,58 @@ class AnalysisChecks(unittest.TestCase):
             factory.cache_clear.assert_called_once()
             self.assertEqual(fn.__globals__["FALLBACK"], "cuda_inference")
 
+    def test_overlap_support_requires_independent_windows_and_matching_times(self):
+        vote = audio["separate"]["_consensus"]
+        one = [("hello", .5), ("there", .8), ("guess", 1.1)]
+        self.assertIsNone(vote([one]))
+        self.assertIsNone(vote([one, [("hello", 2.)]]))
+        self.assertIsNone(vote([[("hello", .1), ("hello", .2)], []]))
+        shared = vote([one, [("Hello", .55), ("there!", .85), ("tail", 1.1)]])
+        self.assertEqual(shared["supported"], "hello there")
+        self.assertTrue(shared["uncertain"])
+        gap = vote([one, [("hello", .5), ("…", .8), ("guess", 1.1)]])
+        self.assertEqual(gap["supported"], "hello … guess")
+        self.assertEqual(gap["readings"][-1], "hello … guess")
+
+    def test_overlap_reread_discards_low_confidence_tail_and_respects_language(self):
+        from types import SimpleNamespace as Obj
+        from unittest.mock import Mock
+        sep = audio["separate"]
+        row = dict(text="before", start=4.5, end=6)
+        side = dict(text="unclear", language="en", start=4.5, end=6)
+        pair = dict(start=4.5, end=6, streams=[dict(language="tr"), dict(language="en")])
+        page = dict(segments=[row], overlaps=[side], voice_pairs=[pair], language="tr")
+        def transcribe(sig, language, **kw):
+            t = len(sig)/16000
+            word = "yeni" if language == "tr" else "more"
+            words = [Obj(start=t-.9, end=t-.6, word=word, probability=.91),
+                     Obj(start=t-.6, end=t-.2, word="unreliable", probability=.08)]
+            return [Obj(words=words, avg_logprob=-.25, compression_ratio=1, no_speech_prob=.1)], None
+        samples = np.ones(6*16000, dtype="float32")
+        sep["review"](page, samples, samples, 0, transcribe)
+        self.assertEqual(row["text"], "before")
+        self.assertEqual(row["overlap_review"]["supported"], "yeni")
+        self.assertEqual(side["overlap_review"]["supported"], "more")
+        self.assertEqual(pair["streams"][1]["overlap_review"]["channel"], "side")
+        silent = Mock()
+        sep["review"](dict(segments=[row]), samples, samples, 0, silent)
+        sep["review"](page, samples*0, None, 0, silent)
+        silent.assert_not_called()
+
+    def test_strict_registration_will_not_serve_a_stale_adjacent_copy(self):
+        import tempfile
+        import subprocess
+        ns = runpy.run_path(str(Path(__file__).with_name("akis_mcp.py")))
+        with tempfile.TemporaryDirectory() as folder, patch("time.sleep"):
+            rt = ns["Runtime"](Path(folder)/"mpv.exe", require_bundle=True)
+            with self.assertRaises(FileNotFoundError):
+                rt.refresh()
+            rt.updater.touch()
+            with patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 1, b"")):
+                with self.assertRaises(ValueError):
+                    rt.refresh()
+            self.assertIsNone(rt.current)
+
     def test_runtime_rejects_invalid_bundles_and_reloads_on_player_update(self):
         import tempfile
         import zipfile
